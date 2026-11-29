@@ -1,0 +1,114 @@
+name: Foundation
+
+on: # yamllint disable-line rule:truthy
+    workflow_call:
+        inputs:
+            deploy:
+                type: boolean
+                default: false
+            plan_only:
+                type: boolean
+                default: true
+        secrets:
+            AWS_ACCESS_KEY_ID:
+                required: false
+            AWS_SECRET_ACCESS_KEY:
+                required: false
+            FOUNDATION_APP_PRIVATE_KEY:
+                required: false
+
+permissions:
+    contents: read
+
+defaults:
+    run:
+        shell: bash
+
+env:
+    TF_IN_AUTOMATION: '1'
+    TF_INPUT: '0'
+
+jobs:
+    validate:
+        if: github.repository == 'biobuddies/foundation'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/checkout@v7
+              with:
+                  repository: biobuddies/helicopyter
+                  ref: refs/heads/main
+                  path: helicopyter-source
+                  persist-credentials: false
+            - uses: actions/setup-python@v6
+              with:
+                  python-version: '3.13'
+            - uses: opentofu/setup-opentofu@v2
+              with:
+                  tofu_version_file: .opentofu-version
+                  tofu_wrapper: false
+            - name: Check generated configuration
+              run: |
+                  python -m pip install ./helicopyter-source
+                  PYTHONPATH="$GITHUB_WORKSPACE/helicopyter-source" python -m helicopyter foundation
+                  git diff --exit-code -- deploys/foundation/terraform/main.tf
+            - run: tofu -chdir=deploys/foundation/terraform init -backend=false -lockfile=readonly
+            - run: tofu -chdir=deploys/foundation/terraform validate
+
+    deploy:
+        if: >-
+            inputs.deploy && github.repository == 'biobuddies/foundation' &&
+            github.ref == 'refs/heads/main' &&
+            (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        needs: validate
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        concurrency:
+            group: foundation-main
+            cancel-in-progress: false
+        steps:
+            - name: Reject stale runs
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  current=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+                  if [[ $current != "$GITHUB_SHA" ]]; then
+                      echo 'Run the workflow again from the current Foundation main branch.' >&2
+                      exit 1
+                  fi
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: opentofu/setup-opentofu@v2
+              with:
+                  tofu_version_file: .opentofu-version
+                  tofu_wrapper: false
+            - uses: actions/create-github-app-token@v3
+              id: github-app
+              with:
+                  owner: ${{ github.repository_owner }}
+                  client-id: ${{ vars.FOUNDATION_APP_CLIENT_ID }}
+                  private-key: ${{ secrets.FOUNDATION_APP_PRIVATE_KEY }}
+                  permission-administration: write
+            - name: Plan and apply
+              working-directory: deploys/foundation/terraform
+              env:
+                  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+                  AWS_ENDPOINT_URL_S3: ${{ vars.AWS_ENDPOINT_URL_S3 }}
+                  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+                  GITHUB_TOKEN: ${{ steps.github-app.outputs.token }}
+                  PLAN_ONLY: ${{ inputs.plan_only }}
+                  TF_WORKSPACE: main
+              run: |
+                  : "${AWS_ACCESS_KEY_ID:?}" "${AWS_SECRET_ACCESS_KEY:?}" "${AWS_ENDPOINT_URL_S3:?}"
+                  tofu init -lockfile=readonly -no-color
+                  tofu state list -no-color | grep -Fx github_repository.helicopyter >/dev/null
+                  plan="$RUNNER_TEMP/foundation.tfplan"
+                  trap 'rm -f "$plan"' EXIT
+                  tofu plan -lock-timeout=5m -no-color -out="$plan"
+                  if [[ $PLAN_ONLY != true ]]; then
+                      tofu apply -lock-timeout=5m -no-color "$plan"
+                  fi

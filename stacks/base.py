@@ -5,7 +5,7 @@ from typing import Any
 from helicopyter import Block, provider, terraform
 
 
-def provide(source: str, version: str, **kwargs: Any) -> Block:
+def provide(source: str, version: str, *, use_lockfile: bool = False, **kwargs: Any) -> Block:
     """Register R2/S3 backend and required provider blocks; return the provider block.
 
     R2 backend requires the following environment variables.
@@ -27,6 +27,7 @@ def provide(source: str, version: str, **kwargs: Any) -> Block:
         skip_requesting_account_id='true',
         skip_s3_checksum='true',
         use_path_style='true',
+        **({'use_lockfile': True} if use_lockfile else {}),
     )
     name = source.rsplit('/', maxsplit=1)[-1]
     terraform.required_providers(**{name: {'source': source, 'version': version}})
