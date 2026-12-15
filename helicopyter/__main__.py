@@ -6,6 +6,8 @@ from helicopyter import Parameters, multisynth
 from helicopyter.cloudflare import fqdn
 
 if argv[1:2] == ['fqdn']:
+    if len(argv) != 4:
+        raise SystemExit('Usage: python -m helicopyter fqdn URL ENVI (use -- fqdn to synthesize)')
     print(fqdn(*argv[2:]))
 else:
     args = Parameters().parse_args()
