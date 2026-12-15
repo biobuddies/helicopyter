@@ -45,37 +45,29 @@ URL like `rivertide.biobuddi.es/` or `staff@admin.cov.ing/`.
 ```python
 from helicopyter.cloudflare import jam
 
-# Public; main deployed to `rivertide.biobuddi.es/`, previews to `rivertide-{branch}.biobuddi.es/`
+# Public; main deployed to `rivertide.biobuddi.es/`, previews to `rivertide-preview.biobuddi.es/{branch}/`
 jam(
     'rivertide.biobuddi.es/',
     account_id='0123456789abcdef0123456789abcdef',
     zone_id='fedcba9876543210fedcba9876543210',
 )
 
-# Staff only behind Cloudflare Access; main deployed to `admin.cov.ing/`, previews to `admin-{branch}.cov.ing/`
+# Staff only behind Cloudflare Access; main deployed to `admin.cov.ing/`, previews to `admin-preview.cov.ing/{branch}/`
 jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID read from environment
 ```
 
 `python -m helicopyter fqdn URL ENVI` prints where `jam()` serves a workspace, such as
-`rivertide-branch.biobuddi.es/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
+`rivertide-preview.biobuddi.es/branch/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
 Subcommands are reserved: codenames must never be `fqdn`.
 
-### Separate preview zone
+Apex projects share a preview host, e.g. `preview.cov.ing/flan/ton/` and
+`preview.cov.ing/flan/covey/`. Reserve the preview host for mutually trusted deployments.
+They share a browser origin. Use relative links or build with the preview path as the base.
+The Worker strips the workspace prefix before fetching assets.
 
-```python
-jam('cov.ing/covey/', preview_domain_name='covey.example.net/covey/')
-```
-
-Set `CLOUDFLARE_PREVIEW_ZONE_ID` or pass `preview_zone_id` for a second full Cloudflare zone
-in the same account. Use a unique site label above a two-label zone. Provision proxied
-`*.example.net` DNS and enable [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/).
-It covers `covey-branch.example.net` without Advanced Certificate Manager. Staff sites also
-need wildcard Access and a tunnel in the preview zone.
-
-Workers routes reuse the wildcard certificate. Avoid issuing per-host certificates, which
-publish names in Certificate Transparency logs. DNS queries and public links can still
-reveal branch names. Use a separate registered domain to keep preview URLs outside the
-production Search Console domain property.
+Keep proxied wildcard DNS and Universal SSL on the full zone. Worker routes need no
+per-branch certificates or Advanced Certificate Manager. Certificate Transparency logs
+cannot record URL paths, though public links can still expose them.
 
 ## 2. Migrate existing CDKTF to Python Syntax for Terraform
 
