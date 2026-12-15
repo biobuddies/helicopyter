@@ -42,12 +42,20 @@ resource "cloudflare_workers_script" "this" {
   assets = {
     config = {
       not_found_handling = "single-page-application"
-      run_worker_first   = ["/api/*"]
+      run_worker_first   = terraform.workspace == "main" ? ["/api/*"] : ["/*"]
     }
     directory = "../../../site"
   }
+  bindings = [{
+    name = "ASSETS"
+    type = "assets"
+    }, {
+    name = "PREFIX"
+    type = "plain_text"
+    text = terraform.workspace == "main" ? "" : "/${terraform.workspace}"
+  }]
   compatibility_date = "2026-08-28"
-  content            = "export default {\n    async fetch() {\n        return new Response('API placeholder')\n    },\n}\n"
+  content            = "export default {\n    async fetch(request, {ASSETS, PREFIX}) {\n        const url = new URL(request.url)\n        if (!PREFIX || url.pathname.startsWith(PREFIX + '/api/')) {\n            return new Response('API placeholder')\n        }\n        if (!url.pathname.startsWith(PREFIX + '/')) {\n            return new Response('Not Found', {status: 404})\n        }\n        url.pathname = url.pathname.slice(PREFIX.length)\n        const response = await ASSETS.fetch(new Request(url, request))\n        const location = response.headers.get('Location')\n        if (!location) return response\n        const target = new URL(location, url)\n        if (target.origin !== url.origin) return response\n        target.pathname = PREFIX + target.pathname\n        const redirected = new Response(response.body, response)\n        redirected.headers.set('Location', target.href)\n        return redirected\n    },\n}\n"
   main_module        = "worker.js"
   script_name        = "demojampublic-${terraform.workspace}"
 }
@@ -60,11 +68,11 @@ resource "cloudflare_workers_script_subdomain" "this" {
 }
 
 resource "cloudflare_workers_route" "this" {
-  pattern = terraform.workspace == "main" ? "demojampublic.example.com/*" : "demojampublic-${terraform.workspace}.example.com/*"
+  pattern = terraform.workspace == "main" ? "demojampublic.example.com/*" : "demojampublic-preview.example.com/${terraform.workspace}/*"
   lifecycle {
     precondition {
-      condition     = terraform.workspace == "main" || can(regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$", "demojampublic-${terraform.workspace}"))
-      error_message = "Preview must fit one DNS label for Universal SSL"
+      condition     = can(regex("^[a-z0-9][a-z0-9-]*$", terraform.workspace))
+      error_message = "Use lowercase letters, digits and hyphens for preview paths"
     }
   }
   script  = cloudflare_workers_script.this.script_name
