@@ -14,8 +14,8 @@ def render(monkeypatch: MonkeyPatch) -> Callable[[str], dict[str, str]]:
     """Call jam for codename `site`; return top-level blocks keyed by address."""
     monkeypatch.setattr(helicopyter, 'cona', 'site')
 
-    def inner(url: str) -> dict[str, str]:
-        jam(url, account_id='account', zone_id='zone')
+    def inner(url: str, **options: str) -> dict[str, str]:
+        jam(url, account_id='account', zone_id='zone', **options)
         children = {
             id(value)
             for block in registry
@@ -92,3 +92,22 @@ def test_jam_rejects(render: Callable[[str], dict[str, str]], url: str) -> None:
 )
 def test_fqdn(url: str, envi: str, expected: str) -> None:
     assert fqdn(url, envi) == expected
+
+
+def test_preview_zone(render: Callable[..., dict[str, str]]) -> None:
+    """DNS, routing and staff Access follow the workspace together."""
+    blocks = render(
+        'staff@admin.cov.ing/', preview_domain_name='app.example.net/docs/', preview_zone_id='other'
+    )
+    route = blocks['cloudflare_workers_route.this']
+    dns = blocks['data.cloudflare_dns_records.this']
+    for block in (route, dns):
+        assert 'terraform.workspace == "main" ? "zone" : "other"' in block
+    assert '"admin.cov.ing/*" : "app-${terraform.workspace}.example.net/docs/*"' in route
+    assert '["*.example.net"]' in dns
+    assert 'precondition' in route
+    for kind in ('access_application', 'tunnel_cloudflared'):
+        assert '"cov.ing" : "example.net"' in blocks[f'data.cloudflare_zero_trust_{kind}.this']
+    assert not any('custom_domain' in address for address in blocks)
+    with raises(ValueError, match='preview host'):
+        render('cov.ing/', preview_domain_name='app.nested.example.net/')

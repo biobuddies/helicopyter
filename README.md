@@ -60,6 +60,23 @@ jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID re
 `rivertide-branch.biobuddi.es/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
 Subcommands are reserved: codenames must never be `fqdn`.
 
+### Separate preview zone
+
+```python
+jam('cov.ing/covey/', preview_domain_name='covey.example.net/covey/')
+```
+
+Set `CLOUDFLARE_PREVIEW_ZONE_ID` or pass `preview_zone_id` for a second full Cloudflare zone
+in the same account. Use a unique site label above a two-label zone. Provision proxied
+`*.example.net` DNS and enable [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/).
+It covers `covey-branch.example.net` without Advanced Certificate Manager. Staff sites also
+need wildcard Access and a tunnel in the preview zone.
+
+Workers routes reuse the wildcard certificate. Avoid issuing per-host certificates, which
+publish names in Certificate Transparency logs. DNS queries and public links can still
+reveal branch names. Use a separate registered domain to keep preview URLs outside the
+production Search Console domain property.
+
 ## 2. Migrate existing CDKTF to Python Syntax for Terraform
 
 Migrate one deployment at a time. Before editing, synthesize its existing configuration and save

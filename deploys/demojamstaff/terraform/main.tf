@@ -95,6 +95,12 @@ resource "cloudflare_workers_script_subdomain" "this" {
 
 resource "cloudflare_workers_route" "this" {
   pattern = terraform.workspace == "main" ? "admin.example.net/*" : "admin-${terraform.workspace}.example.net/*"
+  lifecycle {
+    precondition {
+      condition     = terraform.workspace == "main" || can(regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$", "admin-${terraform.workspace}"))
+      error_message = "Preview must fit one DNS label for Universal SSL"
+    }
+  }
   script  = cloudflare_workers_script.this.script_name
   zone_id = "0123456789abcdef0123456789abcdef01"
 }
