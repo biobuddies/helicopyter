@@ -11,7 +11,7 @@ from helicopyter import Block, data, resource, terraform
 DNS_LABEL = r'[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
 
 
-def _preview(hostname: str, envi: str) -> tuple[str, str]:
+def preview(hostname: str, envi: str) -> tuple[str, str]:
     first, _, parent = hostname.partition('.')
     return (f'{first}-{envi}', parent) if '.' in parent else (envi, hostname)
 
@@ -26,7 +26,7 @@ def fqdn(url: str, envi: str) -> str:
     hostname = parts.hostname or ''
     if envi == 'main':
         return f'{hostname}{parts.path}'
-    label, apex = _preview(hostname, envi)
+    label, apex = preview(hostname, envi)
     if not fullmatch(DNS_LABEL, label):
         raise ValueError(f'Expected one DNS label for Universal SSL, got {label!r}')
     return f'{label}.{apex}{parts.path}'
@@ -50,7 +50,7 @@ def jam(
     """
     parts = urlsplit(url if '//' in url else f'//{url}')
     hostname = parts.hostname or ''
-    label, apex = _preview(hostname, '${terraform.workspace}')
+    label, apex = preview(hostname, '${terraform.workspace}')
     # Wildcards cover subdomains but not apexes
     subdomain = hostname != apex
     if parts.username not in {None, 'staff'} or (parts.username and not subdomain):
