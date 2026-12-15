@@ -92,8 +92,8 @@ def test_jam_rejects(render: Callable[[str], dict[str, str]], url: str) -> None:
         ('rivertide.biobuddi.es/', 'branch', 'rivertide-branch.biobuddi.es/'),
         ('https://cov.ing/covey/', 'branch', 'branch.cov.ing/covey/'),
         ('example.com/', 'flan', 'flan.example.com/'),
-        ('app.example.com/', 'flan', 'app-flan.example.com/'),
-        ('app.example.com/', 'x' * 59, f'app-{"x" * 59}.example.com/'),
+        ('cona.example.com/', 'flan', 'cona-flan.example.com/'),
+        ('cona.example.com/', 'x' * 58, f'cona-{"x" * 58}.example.com/'),
         ('staff@admin.cov.ing/', 'branch', 'admin-branch.cov.ing/'),
     ),
 )
@@ -101,10 +101,10 @@ def test_fqdn(url: str, envi: str, expected: str) -> None:
     assert fqdn(url, envi) == expected
 
 
-@mark.parametrize('envi', ('nested.branch', 'x' * 60, 'topic/one', 'topic-'))
+@mark.parametrize('envi', ('nested.branch', 'x' * 59, 'topic/one', 'topic-'))
 def test_preview_label(envi: str) -> None:
     with raises(ValueError, match='one DNS label'):
-        fqdn('app.example.com/', envi)
+        fqdn('cona.example.com/', envi)
 
 
 def test_wildcard_only(render: Callable[[str], dict[str, str]]) -> None:
