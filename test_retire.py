@@ -35,12 +35,15 @@ def test_candidates():
     ]
     pulls = [
         {
-            'head': {'ref': name, 'sha': 'abc', 'repo': {'full_name': 'org/cona'}},
+            'head': {
+                'ref': name,
+                'sha': 'abc',
+                'repo': {'full_name': 'fork/cona' if name == 'foreign' else 'org/cona'},
+            },
             'state': 'open' if name in {'open', 'building', 'new', 'permanent'} else 'closed',
         }
         for name in names
     ]
-    pulls[-1]['head']['repo']['full_name'] = 'fork/cona'
     deployments = [
         {
             'id': index,
