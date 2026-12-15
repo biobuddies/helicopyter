@@ -73,7 +73,7 @@ def jam(
         name={'endswith': apex},
         proxied=True,
         zone_id=zone_id,
-    )  # wildcard  # names
+    )
 
     staff = {}
     if parts.username:

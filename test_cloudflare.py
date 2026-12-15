@@ -26,7 +26,7 @@ def render(monkeypatch: MonkeyPatch) -> Callable[[str], dict[str, str]]:
                 for value in block.attributes.values()
                 if isinstance(value, Block) and value.attributes
             }
-        }  # children
+        }
         registry.clear()
         return blocks
 
