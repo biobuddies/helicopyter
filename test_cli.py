@@ -66,5 +66,5 @@ def test_fqdn() -> None:
         check_output(
             [executable, '-m', 'helicopyter', 'fqdn', 'rt.biobuddi.es/', 'branch'], text=True
         )
-        == 'rt-preview.biobuddi.es/branch/\n'
+        == 'rt-branch.biobuddi.es/\n'
     )

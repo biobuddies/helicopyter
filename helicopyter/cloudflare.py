@@ -2,21 +2,34 @@
 
 from os import environ
 from pathlib import Path
+from re import fullmatch
 from urllib.parse import urlsplit
 
 import helicopyter
 from helicopyter import Block, data, resource, terraform
 
+DNS_LABEL = r'[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+
+
+def _preview(hostname: str, envi: str) -> tuple[str, str]:
+    first, _, parent = hostname.partition('.')
+    return (f'{first}-{envi}', parent) if '.' in parent else (envi, hostname)
+
 
 def fqdn(url: str, envi: str) -> str:
-    """Keep workspace names in paths so previews share a stable TLS hostname."""
+    """Name where workspace `envi` serves `url/`: main at `url`, others at previews.
+
+    Subdomains prefix their label, as in `rivertide-branch.biobuddi.es/`; apexes prepend one, as
+    in `branch.cov.ing/covey/`.
+    """
     parts = urlsplit(url if '//' in url else f'//{url}')
     hostname = parts.hostname or ''
-    first, _, parent = hostname.partition('.')
     if envi == 'main':
         return f'{hostname}{parts.path}'
-    host = f'{first}-preview.{parent}' if '.' in parent else f'preview.{hostname}'
-    return f'{host}/{envi}{parts.path or "/"}'
+    label, apex = _preview(hostname, envi)
+    if not fullmatch(DNS_LABEL, label):
+        raise ValueError(f'Expected one DNS label for Universal SSL, got {label!r}')
+    return f'{label}.{apex}{parts.path}'
 
 
 def jam(
@@ -25,8 +38,8 @@ def jam(
     """Route `site/` assets to a Worker named after the codename, with an `/api/` placeholder.
 
     The main workspace routes `url`, such as `rivertide.biobuddi.es/` or `cov.ing/covey/`; other
-    workspaces route siblings like `rivertide-preview.biobuddi.es/branch/`, or apex subdomains
-    like `preview.cov.ing/branch/covey/`. Foundational networking owns the
+    workspaces route siblings, such as `rivertide-branch.biobuddi.es/`, or apex subdomains, such
+    as `branch.cov.ing/covey/`. Foundational networking, which changes less often, owns the
     proxied DNS records, such as apex and `*` `100::`, that routes require.
 
     `staff@admin.cov.ing/` requires Access to `*.cov.ing`, which covers previews and production;
@@ -37,14 +50,13 @@ def jam(
     """
     parts = urlsplit(url if '//' in url else f'//{url}')
     hostname = parts.hostname or ''
-    parent = hostname.partition('.')[2]
+    label, apex = _preview(hostname, '${terraform.workspace}')
     # Wildcards cover subdomains but not apexes
-    subdomain = '.' in parent
+    subdomain = hostname != apex
     if parts.username not in {None, 'staff'} or (parts.username and not subdomain):
         raise ValueError(f'Expected no user, or staff@ on a subdomain, not {url}')
     account_id = account_id or environ['CLOUDFLARE_ACCOUNT_ID']
     zone_id = zone_id or environ['CLOUDFLARE_ZONE_ID']
-    apex = parent if subdomain else hostname
 
     # Routes only see proxied traffic
     wildcard = f'"*.{apex}"'
@@ -64,14 +76,7 @@ def jam(
         zone_id=zone_id,
     )
 
-    bindings = [
-        {'name': 'ASSETS', 'type': 'assets'},
-        {
-            'name': 'PREFIX',
-            'type': 'plain_text',
-            'text': Block('terraform.workspace == "main" ? "" : "/${terraform.workspace}"'),
-        },
-    ]
+    staff = {}
     if parts.username:
         # Look up, never manage, Allowedflare-style wildcard Access with an allow policy, plus a
         # tunnel; bind the audience, so the Worker can validate Access JSON Web Tokens itself
@@ -98,22 +103,22 @@ def jam(
                 )
             ),
         )
-        bindings.append({
-            'name': 'ALLOWEDFLARE_AUDIENCE',
-            'text': application.aud,
-            'type': 'plain_text',
-        })
+        staff = {
+            'bindings': [
+                {'name': 'ALLOWEDFLARE_AUDIENCE', 'text': application.aud, 'type': 'plain_text'}
+            ]
+        }
     script = resource.cloudflare_workers_script.this(
         account_id=account_id,
         assets={
             'config': {
                 # Misses load index.html, as client-side routers need; static sites don't care
                 'not_found_handling': 'single-page-application',
-                'run_worker_first': Block('terraform.workspace == "main" ? ["/api/*"] : ["/*"]'),
+                'run_worker_first': ['/api/*'],
             },
             'directory': '../../../site',
         },
-        bindings=bindings,
+        **staff,
         compatibility_date=compatibility_date,
         content=(Path(__file__).parent / 'worker.js').read_text(),
         main_module='worker.js',
@@ -127,12 +132,14 @@ def jam(
     resource.cloudflare_workers_route.this(
         pattern=Block(
             f'{terraform.workspace} == "main" ? "{fqdn(url, "main")}*"'
-            f' : "{fqdn(url, "${%s}" % terraform.workspace)}*"'
+            f' : "{label}.{apex}{parts.path}*"'
         ),
         lifecycle=Block('lifecycle')(
             precondition=Block('precondition')(
-                condition=Block('can(regex("^[a-z0-9][a-z0-9-]*$", terraform.workspace))'),
-                error_message='Use lowercase letters, digits and hyphens for preview paths',
+                condition=Block(
+                    f'terraform.workspace == "main" || can(regex("^{DNS_LABEL}$", "{label}"))'
+                ),
+                error_message='Preview hostname must fit one DNS label under the zone apex',
             )
         ),
         script=script.script_name,

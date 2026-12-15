@@ -45,29 +45,26 @@ URL like `rivertide.biobuddi.es/` or `staff@admin.cov.ing/`.
 ```python
 from helicopyter.cloudflare import jam
 
-# Public; main deployed to `rivertide.biobuddi.es/`, previews to `rivertide-preview.biobuddi.es/{branch}/`
+# Public; main deployed to `rivertide.biobuddi.es/`, previews to `rivertide-{branch}.biobuddi.es/`
 jam(
     'rivertide.biobuddi.es/',
     account_id='0123456789abcdef0123456789abcdef',
     zone_id='fedcba9876543210fedcba9876543210',
 )
 
-# Staff only behind Cloudflare Access; main deployed to `admin.cov.ing/`, previews to `admin-preview.cov.ing/{branch}/`
+# Staff only behind Cloudflare Access; main deployed to `admin.cov.ing/`, previews to `admin-{branch}.cov.ing/`
 jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID read from environment
 ```
 
 `python -m helicopyter fqdn URL ENVI` prints where `jam()` serves a workspace, such as
-`rivertide-preview.biobuddi.es/branch/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
+`rivertide-branch.biobuddi.es/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
 Subcommands are reserved: codenames must never be `fqdn`.
 
-Apex projects share a preview host, e.g. `preview.cov.ing/flan/ton/` and
-`preview.cov.ing/flan/covey/`. Reserve the preview host for mutually trusted deployments.
-They share a browser origin. Use relative links or build with the preview path as the base.
-The Worker strips the workspace prefix before fetching assets.
-
-Keep proxied wildcard DNS and Universal SSL on the full zone. Worker routes need no
-per-branch certificates or Advanced Certificate Manager. Certificate Transparency logs
-cannot record URL paths, though public links can still expose them.
+Use a full Cloudflare zone with Universal SSL and a proxied wildcard DNS record. Each preview
+fits one label under the zone apex, including the site prefix for subdomains. Workers routes
+reuse the wildcard certificate without Advanced Certificate Manager. Avoid per-host certificates
+and Workers Custom Domains, which can publish individual names in Certificate Transparency logs.
+DNS queries and deployment links can still reveal preview names.
 
 ## 2. Migrate existing CDKTF to Python Syntax for Terraform
 
