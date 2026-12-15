@@ -61,6 +61,12 @@ resource "cloudflare_workers_script_subdomain" "this" {
 
 resource "cloudflare_workers_route" "this" {
   pattern = terraform.workspace == "main" ? "demojampublic.example.com/*" : "demojampublic-${terraform.workspace}.example.com/*"
+  lifecycle {
+    precondition {
+      condition     = terraform.workspace == "main" || can(regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$", "demojampublic-${terraform.workspace}"))
+      error_message = "Preview hostname must fit one DNS label under the zone apex"
+    }
+  }
   script  = cloudflare_workers_script.this.script_name
   zone_id = "0123456789abcdef0123456789abcdef01"
 }

@@ -63,13 +63,16 @@ simplest:
         * Save or move files generated during the current session to `/tmp`
         * Move leftovers from concurrent or historical sessions to `untracked/`
         * Do not use `.claude/` for scratch files; edits there are often gated
-    - Review autogeneration, autoformatting, and linting from `mise pre-commit-all`:
-        * GitHub Actions will bubble up failures including diffs
-        * Fold reasonable updates into current work; large changes may warrant a separate
-          preparatory commit and Pull Request
-        * Respond proportionally to any nonsense from autoformatters, autogenerators, linters, and
-          type checkers such as by adding `default.extend-identifiers` entry for typos,
-          `directory/.gitignore`, or `# noqa: N123 terse reason`
+    - Review and keep changes from requested tools and `mise pre-commit-all` by default.
+        * Keep edits beyond the expected example unless the user limits the scope.
+          Preserve unrelated work by other contributors.
+        * Review diffs reported by GitHub Actions the same way.
+        * Run the remaining formatters, linters, and tests. Resolve conflicts while preserving
+          the intended rewrite, then rerun the tools to verify the result.
+        * Before dropping a generated change or suppressing a rule, show the user the diff,
+          explain the concrete concern, and ask how to proceed. Keep the change for review
+          while you continue independent work.
+        * Large generated changes may warrant a separate preparatory commit or Pull Request.
     - If asked to clobber uncommitted changes, copy to /tmp/ first
     - Avoid train-of-thought and bisect-breaking commits
     - Be ready to read the (appropriately filtered) git log:
