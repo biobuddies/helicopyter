@@ -59,14 +59,13 @@ def jam(
     zone_id = zone_id or environ['CLOUDFLARE_ZONE_ID']
 
     # Routes only see proxied traffic
-    wildcard = f'"*.{apex}"'
-    names = f'["{hostname}", {wildcard}]' if subdomain else f'["{hostname}"]'
     data.cloudflare_dns_records.this(
         lifecycle=Block('lifecycle')(
             postcondition=Block('postcondition')(
                 condition=Block(
                     f'anytrue([for record in self.result : contains({terraform.workspace} == "main"'
-                    f' ? {names} : [{wildcard}], record.name)])'
+                    f' ? {f'["{hostname}", {f'"*.{apex}"'}]' if subdomain else f'["{hostname}"]'}'
+                    f' : [{f'"*.{apex}"'}], record.name)])'
                 ),
                 error_message=f'Proxied DNS record for {hostname} or its previews not found',
             )
@@ -74,7 +73,7 @@ def jam(
         name={'endswith': apex},
         proxied=True,
         zone_id=zone_id,
-    )
+    )  # wildcard  # names
 
     staff = {}
     if parts.username:

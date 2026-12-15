@@ -16,13 +16,17 @@ def render(monkeypatch: MonkeyPatch) -> Callable[[str], dict[str, str]]:
 
     def inner(url: str) -> dict[str, str]:
         jam(url, account_id='account', zone_id='zone')
-        children = {
-            id(value)
+        blocks = {
+            str(block): block.to_hcl()
             for block in registry
-            for value in block.attributes.values()
-            if isinstance(value, Block) and value.attributes
-        }
-        blocks = {str(block): block.to_hcl() for block in registry if id(block) not in children}
+            if id(block)
+            not in {
+                id(value)
+                for block in registry
+                for value in block.attributes.values()
+                if isinstance(value, Block) and value.attributes
+            }
+        }  # children
         registry.clear()
         return blocks
 
