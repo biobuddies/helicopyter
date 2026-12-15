@@ -2,6 +2,7 @@
 
 from os import environ
 from pathlib import Path
+from re import fullmatch
 from urllib.parse import urlsplit
 
 import helicopyter
@@ -26,8 +27,14 @@ def fqdn(url: str, envi: str) -> str:
     )
 
 
-def jam(
-    url: str, *, account_id: str = '', compatibility_date: str = '2026-08-28', zone_id: str = ''
+def jam(  # noqa: PLR0913
+    url: str,
+    *,
+    account_id: str = '',
+    compatibility_date: str = '2026-08-28',
+    preview_domain_name: str = '',
+    preview_zone_id: str = '',
+    zone_id: str = '',
 ) -> Block:
     """Route `site/` assets to a Worker named after the codename, with an `/api/` placeholder.
 
@@ -53,6 +60,18 @@ def jam(
     zone_id = zone_id or environ['CLOUDFLARE_ZONE_ID']
     apex = parent if subdomain else hostname
 
+    preview = preview_domain_name or url
+    preview_apex = apex
+    active_zone: str | Block = zone_id
+    active_apex: str | Block = apex
+    if preview_domain_name:
+        if not fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+){2}(/[^?#]*)?', preview):
+            raise ValueError('Expected a preview host like site.example.net/path/')
+        preview_apex = preview.split('/')[0].partition('.')[2]
+        preview_zone_id = preview_zone_id or environ['CLOUDFLARE_PREVIEW_ZONE_ID']
+        active_zone = Block(f'{terraform.workspace} == "main" ? "{zone_id}" : "{preview_zone_id}"')
+        active_apex = Block(f'{terraform.workspace} == "main" ? "{apex}" : "{preview_apex}"')
+
     # Routes only see proxied traffic
     wildcard = f'"*.{apex}"'
     names = f'["{hostname}", {wildcard}]' if subdomain else f'["{hostname}"]'
@@ -61,14 +80,14 @@ def jam(
             postcondition=Block('postcondition')(
                 condition=Block(
                     f'anytrue([for record in self.result : contains({terraform.workspace} == "main"'
-                    f' ? {names} : [{wildcard}], record.name)])'
+                    f' ? {names} : ["*.{preview_apex}"], record.name)])'
                 ),
                 error_message=f'Proxied DNS record for {hostname} or its previews not found',
             )
         ),
-        name={'endswith': apex},
+        name={'endswith': active_apex},
         proxied=True,
-        zone_id=zone_id,
+        zone_id=active_zone,
     )
 
     staff = {}
@@ -78,7 +97,12 @@ def jam(
         domain = f'*.{apex}'
         application = data.cloudflare_zero_trust_access_application.this(
             account_id=account_id,
-            filter={'domain': domain, 'exact': True},
+            filter={
+                'domain': Block(f'format("*.%s", {active_apex})')
+                if preview_domain_name
+                else domain,
+                'exact': True,
+            },
             lifecycle=Block('lifecycle')(
                 postcondition=Block('postcondition')(
                     condition=Block(
@@ -91,7 +115,7 @@ def jam(
         )
         data.cloudflare_zero_trust_tunnel_cloudflared.this(
             account_id=account_id,
-            filter={'is_deleted': False, 'name': apex},
+            filter={'is_deleted': False, 'name': active_apex},
             lifecycle=Block('lifecycle')(
                 postcondition=Block('postcondition')(
                     condition=Block('self.id != null'), error_message=f'Tunnel {apex} not found'
@@ -124,12 +148,23 @@ def jam(
     resource.cloudflare_workers_script_subdomain.this(
         account_id=account_id, enabled=False, previews_enabled=False, script_name=script.script_name
     )
+    preview_route = fqdn(preview, '${terraform.workspace}')
+    preview_label = preview_route.partition('/')[0].removesuffix(f'.{preview_apex}')
     resource.cloudflare_workers_route.this(
         pattern=Block(
-            f'{terraform.workspace} == "main" ? "{fqdn(url, "main")}*"'
-            f' : "{fqdn(url, "${%s}" % terraform.workspace)}*"'
+            f'{terraform.workspace} == "main" ? "{fqdn(url, "main")}*" : "{preview_route}*"'
+        ),
+        lifecycle=Block('lifecycle')(
+            precondition=Block('precondition')(
+                condition=Block(
+                    'terraform.workspace == "main" || can(regex('
+                    '"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$", '
+                    f'"{preview_label}"))'
+                ),
+                error_message='Preview must fit one DNS label for Universal SSL',
+            )
         ),
         script=script.script_name,
-        zone_id=zone_id,
+        zone_id=active_zone,
     )
     return script
