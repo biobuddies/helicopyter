@@ -1,126 +1,141 @@
-"""Test Jam preview retirement without live infrastructure."""
+"""Exercise the retirement command with simulated GitHub and OpenTofu responses."""
 
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from json import dumps
+from runpy import run_module
 from subprocess import CalledProcessError
 from unittest.mock import patch
 
-from pytest import MonkeyPatch, fixture, raises
-
-from helicopyter import retire
+from pytest import MonkeyPatch, fixture, mark, raises
 
 
 @fixture(autouse=True)
 def preview(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv('ORGN', 'org')
     monkeypatch.setenv('CONA', 'cona')
+    monkeypatch.setenv('INSH_TF', 'tofu')
     monkeypatch.setenv('RETIRE_DOMAIN', 'cona.example.com/docs/')
+    monkeypatch.setattr('sys.argv', ['helicopyter.retire', '--workspace', 'flan'])
 
 
-def test_candidates():
-    old = '2020-01-01T00:00:00Z'
-    now = datetime.now(UTC).isoformat()
-    names = [
-        'main',
-        'prod',
-        'flan',
+@mark.parametrize(
+    'scenario',
+    (
+        'closed',
+        'open',
+        'dry-run',
         'branch',
         'tag',
-        'open',
         'building',
-        'permanent',
+        'protected',
         'production',
         'changed',
         'new',
         'foreign',
-    ]
-    pulls = [
-        {
-            'head': {
-                'ref': name,
-                'sha': 'abc',
-                'repo': {'full_name': 'fork/cona' if name == 'foreign' else 'org/cona'},
-            },
-            'state': 'open' if name in {'open', 'building', 'new', 'permanent'} else 'closed',
-        }
-        for name in names
-    ]
-    deployments = [
-        {
-            'id': index,
-            'environment': name,
-            'ref': name,
+        'redeployed',
+        'wrong-route',
+        'dns',
+        'failed',
+    ),
+)
+def test_retire(scenario: str, monkeypatch: MonkeyPatch):
+    dry = scenario == 'dry-run'
+    if dry:
+        monkeypatch.setattr('sys.argv', ['helicopyter.retire', '--dry-run'])
+    branches = []
+    if scenario in {'branch', 'open', 'building', 'protected'}:
+        branches.append({
+            'name': 'flan',
+            'protected': scenario == 'protected',
+            'commit': {'sha': 'def' if scenario == 'building' else 'abc'},
+        })
+    pull = {
+        'head': {
+            'ref': 'flan',
             'sha': 'abc',
-            'created_at': now if name == 'new' else old,
-            'production_environment': name == 'production',
-            'performed_via_github_app': {'slug': 'github-actions'},
-        }
-        for index, name in enumerate(names)
+            'repo': {'full_name': 'fork/cona' if scenario == 'foreign' else 'org/cona'},
+        },
+        'state': 'open' if scenario in {'open', 'building', 'protected'} else 'closed',
+    }
+    deployment = {
+        'id': 2,
+        'environment': 'flan',
+        'ref': 'flan',
+        'sha': 'abc',
+        'created_at': datetime.now(UTC).isoformat()
+        if scenario == 'new'
+        else '2020-01-01T00:00:00Z',
+        'production_environment': scenario == 'production',
+        'performed_via_github_app': {'slug': 'github-actions'},
+    }
+    deployments = [deployment]
+    if scenario == 'changed':
+        deployments.append({**deployment, 'id': 99, 'sha': 'def'})
+    github = [
+        dumps([[{'name': 'flan'}]] if scenario == 'tag' else [[]]),
+        dumps([branches]),
+        dumps([deployments]),
+        dumps([[pull]]),
     ]
-    deployments.append({**deployments[-3], 'id': 99, 'sha': 'def'})
-    with patch.object(
-        retire,
-        'github',
-        autospec=True,
-        side_effect=[
-            [{'name': 'tag'}],
-            [
-                {
-                    'name': name,
-                    'protected': name == 'permanent',
-                    'commit': {'sha': 'def' if name == 'building' else 'abc'},
-                }
-                for name in ('branch', 'open', 'building', 'new', 'permanent')
-            ],
-            pulls,
-            deployments,
-        ],
-    ):
-        assert retire.candidates() == {'flan': 2, 'open': 5}
-
-
-def test_retire():
     route = {
         'mode': 'managed',
         'address': 'cloudflare_workers_route.this',
         'change': {
             'actions': ['delete'],
-            'before': {'script': 'cona-flan', 'pattern': 'cona-flan.example.com/docs/*'},
+            'before': {
+                'script': 'cona-flan',
+                'pattern': 'example.com/*'
+                if scenario == 'wrong-route'
+                else 'cona-flan.example.com/docs/*',
+            },
         },
     }
+    resources = [route]
+    if scenario == 'dns':
+        resources.append({**route, 'address': 'cloudflare_dns_record.this'})
+    recheck = github.copy()
+    if scenario == 'redeployed':
+        recheck[2] = dumps([[{**deployment, 'id': 3}]])
     with (
-        patch.object(retire, 'tofu', autospec=True) as tofu,
-        patch.object(retire, 'check_output', autospec=True) as post,
-        patch.object(retire, 'candidates', autospec=True) as candidates,
+        patch(
+            'subprocess.check_output',
+            autospec=True,
+            side_effect=[
+                *([] if dry else [b'', b'abc\n', b'abc\n']),
+                b'',
+                '* default\n  main\n  prod\n  flan\n',
+                *github,
+                '',
+                dumps({'resource_changes': resources}),
+                *recheck,
+                CalledProcessError(1, 'apply') if scenario == 'failed' else '',
+                '',
+                b'',
+            ],
+        ) as command,
+        {
+            'wrong-route': raises(ValueError, match='Unexpected'),
+            'dns': raises(ValueError, match='Unexpected'),
+            'redeployed': raises(ValueError, match='changed'),
+            'failed': raises(CalledProcessError),
+        }.get(scenario, nullcontext()),
     ):
-        tofu.return_value = dumps({'resource_changes': [route]})
-        retire.retire('flan', 2, dry_run=True)
-        assert [call.args[0] for call in tofu.call_args_list] == ['plan', 'show']
-        candidates.return_value = {}
-        with raises(ValueError, match='changed'):
-            retire.retire('flan', 2, dry_run=False)
-        candidates.return_value = {'flan': 2}
-        tofu.side_effect = [
-            '',
-            dumps({'resource_changes': [route]}),
-            CalledProcessError(1, 'apply'),
-        ]
-        with raises(CalledProcessError):
-            retire.retire('flan', 2, dry_run=False)
-        post.assert_not_called()
-        assert all(call.args[0] != 'workspace' for call in tofu.call_args_list)
-        tofu.side_effect = None
-        retire.retire('flan', 2, dry_run=False)
-        saved, show, apply, delete = tofu.call_args_list[-4:]
-        assert saved.args[-1] == f'-out={show.args[-1]}'
-        assert apply.args == ('apply', '-input=false', show.args[-1])
-        assert delete.args == ('workspace', 'delete', 'flan')
-        assert 'repos/org/cona/deployments/2/statuses' in post.call_args.args[0]
-
-    with raises(ValueError, match='Unexpected'):
-        retire.validate({'resource_changes': [route]}, 'other')
-    with raises(ValueError, match='dns_record'):
-        retire.validate(
-            {'resource_changes': [route, {**route, 'address': 'cloudflare_dns_record.this'}]},
-            'flan',
-        )
+        run_module('helicopyter.retire', run_name='__main__')
+    commands = [call.args[0] for call in command.call_args_list]
+    tofu = [args[2:] for args in commands if args[0] == 'tofu']
+    if scenario in {'closed', 'open'}:
+        listing, saved, show, apply, delete = tofu
+        assert listing == ['workspace', 'list', '-no-color']
+        assert saved[-1] == f'-out={show[-1]}'
+        assert apply == ['apply', '-input=false', show[-1]]
+        assert delete == ['workspace', 'delete', 'flan']
+        assert commands[-1][-1] == 'state=inactive'
+    else:
+        assert all('POST' not in args for args in commands)
+        if scenario == 'failed':
+            assert tofu[-1][0] == 'apply'
+        elif scenario in {'dry-run', 'wrong-route', 'dns', 'redeployed'}:
+            assert [args[0] for args in tofu] == ['workspace', 'plan', 'show']
+        else:
+            assert tofu == [['workspace', 'list', '-no-color']]
