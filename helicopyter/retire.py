@@ -3,7 +3,7 @@
 
 from argparse import ArgumentParser
 from datetime import UTC, datetime, timedelta
-from json import dumps, loads
+from json import loads
 from os import environ
 from re import fullmatch
 from subprocess import check_output
@@ -122,10 +122,9 @@ def retire(workspace: str, deployment: int, dry_run: bool) -> None:
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--list', action='store_true')
     parser.add_argument('--workspace')
     args = parser.parse_args()
-    if not (args.dry_run or args.list):
+    if not args.dry_run:
         endpoint = f'repos/{repository()}/commits/main'
         head = check_output(['git', 'rev-parse', 'HEAD'])
         if head != check_output(['gh', 'api', endpoint, '--jq', '.sha']) or check_output([
@@ -134,21 +133,17 @@ def main() -> None:
             '--porcelain',
         ]):
             raise SystemExit('Retirement requires a clean checkout of current main')
+    previews = candidates()
+    if not previews or (args.workspace is not None and args.workspace not in previews):
+        return
     check_output(
         ['mise', 'tinit', environ['CONA'], '-input=false'],
         env={**environ, 'TF_WORKSPACE': 'default'},
     )
-    existing = tofu('workspace', 'list', '-no-color').split()
-    previews = {
-        name: deployment
-        for name, deployment in candidates().items()
-        if name in existing and (args.workspace is None or args.workspace == name)
-    }
-    if args.list:
-        print(dumps(sorted(previews)))
-        return
-    for name, deployment in previews.items():
-        retire(name, deployment, args.dry_run)
+    for line in tofu('workspace', 'list', '-no-color').splitlines():
+        name = line.removeprefix('*').strip()
+        if name in previews and (args.workspace is None or args.workspace == name):
+            retire(name, previews[name], args.dry_run)
 
 
 if __name__ == '__main__':
