@@ -12,7 +12,8 @@ from helicopyter import retire
 
 @fixture(autouse=True)
 def preview(monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.setenv('RETIRE_REPO', 'org/cona')
+    monkeypatch.setenv('ORGN', 'org')
+    monkeypatch.setenv('CONA', 'cona')
     monkeypatch.setenv('RETIRE_DOMAIN', 'cona.example.com/docs/')
 
 
@@ -114,7 +115,7 @@ def test_retire():
         assert saved.args[-1] == f'-out={show.args[-1]}'
         assert apply.args == ('apply', '-input=false', show.args[-1])
         assert delete.args == ('workspace', 'delete', 'flan')
-        assert 'repos/org/cona/deployments/2/statuses' in post.call_args.args[0]  # plan
+        assert 'repos/org/cona/deployments/2/statuses' in post.call_args.args[0]
 
     with raises(ValueError, match='Unexpected'):
         retire.validate({'resource_changes': [route]}, 'other')

@@ -1,4 +1,4 @@
-"""Retire stale Jam previews from a trusted checkout."""
+"""Retire stale Jam previews."""
 # ruff: noqa: S603, T201
 
 from argparse import ArgumentParser
@@ -13,24 +13,21 @@ from typing import Any
 from helicopyter.cloudflare import fqdn
 
 
+def repository() -> str:
+    return f'{environ["ORGN"]}/{environ["CONA"]}'
+
+
 def github(endpoint: str) -> list[dict[str, Any]]:
     return [
         item
         for page in loads(
-            check_output([
-                'gh',
-                'api',
-                '--paginate',
-                '--slurp',
-                f'repos/{environ["RETIRE_REPO"]}/{endpoint}',
-            ])
+            check_output(['gh', 'api', '--paginate', '--slurp', f'repos/{repository()}/{endpoint}'])
         )
         for item in page
     ]
 
 
 def candidates() -> dict[str, int]:
-    repo = environ['RETIRE_REPO']
     cutoff = datetime.now(UTC) - timedelta(days=7)
     protected = {'default', 'main', 'prod', 'production', 'staging'}
     protected.update(tag['name'].lower() for tag in github('tags?per_page=100'))
@@ -43,7 +40,7 @@ def candidates() -> dict[str, int]:
     for pull in github('pulls?state=all&per_page=100'):
         head = pull['head']
         name = head['ref']
-        if (head['repo'] or {}).get('full_name') != repo:
+        if (head['repo'] or {}).get('full_name') != repository():
             continue
         if pull['state'] == 'open':
             if branches.get(name) == head['sha']:
@@ -69,20 +66,16 @@ def candidates() -> dict[str, int]:
     }
 
 
-def project() -> str:
-    return environ['RETIRE_REPO'].split('/')[1]
-
-
 def tofu(*args: str, workspace: str = 'default') -> str:
     return check_output(
-        [environ['INSH_TF'], f'-chdir=deploys/{project()}/terraform', *args],
+        [environ['INSH_TF'], f'-chdir=deploys/{environ["CONA"]}/terraform', *args],
         env={**environ, 'TF_WORKSPACE': workspace},
         text=True,
     )
 
 
 def validate(plan: dict[str, Any], workspace: str) -> None:
-    script = f'{project()}-{workspace}'
+    script = f'{environ["CONA"]}-{workspace}'
     pattern = fqdn(environ['RETIRE_DOMAIN'], workspace) + '*'
     expected = {
         'cloudflare_workers_script.this': {'script_name': script},
@@ -119,7 +112,7 @@ def retire(workspace: str, deployment: int, dry_run: bool) -> None:
         'api',
         '--method',
         'POST',
-        f'repos/{environ["RETIRE_REPO"]}/deployments/{deployment}/statuses',
+        f'repos/{repository()}/deployments/{deployment}/statuses',
         '-f',
         'state=inactive',
     ])
@@ -133,7 +126,7 @@ def main() -> None:
     parser.add_argument('--workspace')
     args = parser.parse_args()
     if not (args.dry_run or args.list):
-        endpoint = f'repos/{environ["RETIRE_REPO"]}/commits/main'
+        endpoint = f'repos/{repository()}/commits/main'
         head = check_output(['git', 'rev-parse', 'HEAD'])
         if head != check_output(['gh', 'api', endpoint, '--jq', '.sha']) or check_output([
             'git',
@@ -142,7 +135,8 @@ def main() -> None:
         ]):
             raise SystemExit('Retirement requires a clean checkout of current main')
     check_output(
-        ['mise', 'tinit', project(), '-input=false'], env={**environ, 'TF_WORKSPACE': 'default'}
+        ['mise', 'tinit', environ['CONA'], '-input=false'],
+        env={**environ, 'TF_WORKSPACE': 'default'},
     )
     existing = tofu('workspace', 'list', '-no-color').split()
     previews = {
