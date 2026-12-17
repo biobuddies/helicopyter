@@ -1,11 +1,11 @@
-"""Retire stale Jam previews."""
+"""Retire stale JAM previews."""
 # ruff: noqa: S603, T201
 
 from argparse import ArgumentParser
 from datetime import UTC, datetime, timedelta
 from json import loads
 from os import environ
-from re import fullmatch
+from re import findall
 from subprocess import check_output
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -26,7 +26,9 @@ def github(endpoint: str) -> list[dict[str, Any]]:
     ]
 
 
-def tofu(*args: str, workspace: str = 'default') -> str:
+def tofu(*args: str, workspace: str) -> str:
+    if not workspace or workspace == 'default':
+        raise ValueError('Expected a named OpenTofu workspace')
     return check_output(
         [environ['INSH_TF'], f'-chdir=deploys/{CONA}/terraform', *args],
         env={**environ, 'TF_WORKSPACE': workspace},
@@ -39,26 +41,22 @@ def main() -> None:
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--workspace')
     args = parser.parse_args()
+    if args.workspace == 'default':
+        parser.error('The default workspace is forbidden')
     if not args.dry_run and (
         check_output(['git', 'status', '--porcelain'])
         or check_output(['git', 'rev-parse', 'HEAD'])
         != check_output(['gh', 'api', f'repos/{REPOSITORY}/commits/main', '--jq', '.sha'])
     ):
         raise SystemExit('Retirement requires a clean checkout of current main')
-    check_output(
-        ['mise', 'tinit', CONA, '-input=false'], env={**environ, 'TF_WORKSPACE': 'default'}
-    )
+    check_output(['mise', 'tinit', CONA, '-input=false'], env={**environ, 'TF_WORKSPACE': 'main'})
+    listing = tofu('workspace', 'list', '-no-color', workspace='main')
+    workspaces = set(findall(r'(?m)^[* ]+([a-z0-9][a-z0-9-]{0,62})$', listing))
     for workspace in sorted(
-        {
-            line.removeprefix('*').strip()
-            for line in tofu('workspace', 'list', '-no-color').splitlines()
-        }
-        - {'default', 'main', 'prod', 'production', 'staging'}
+        name
+        for name in workspaces - {'default', 'main', 'prod', 'production', 'staging'}
+        if args.workspace is None or args.workspace == name
     ):
-        if (args.workspace is not None and args.workspace != workspace) or not fullmatch(
-            '[a-z0-9][a-z0-9-]{0,62}', workspace
-        ):
-            continue
         with TemporaryDirectory() as directory:
             path = f'{directory}/retire.tfplan'
             deployment = None
@@ -102,7 +100,7 @@ def main() -> None:
                     if not eligible or latest is None or latest['id'] != deployment:
                         raise ValueError(f'Preview changed during planning for {workspace}')
                     tofu('apply', '-input=false', path, workspace=workspace)
-                    tofu('workspace', 'delete', workspace)
+                    tofu('workspace', 'delete', workspace, workspace='main')
                     check_output([
                         'gh',
                         'api',

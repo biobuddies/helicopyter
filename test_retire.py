@@ -104,7 +104,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
             side_effect=[
                 *([] if dry else [b'', b'abc\n', b'abc\n']),
                 b'',
-                '* default\n  main\n  prod\n  flan\n',
+                '  default\n* main\n  prod\n  flan\n',
                 *github,
                 '',
                 dumps({'resource_changes': resources}),
@@ -125,6 +125,11 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
     commands = [call.args[0] for call in command.call_args_list]
     tofu = [args[2:] for args in commands if args[0] == 'tofu']
     if scenario in {'closed', 'open'}:
+        assert [
+            call.kwargs['env']['TF_WORKSPACE']
+            for call in command.call_args_list
+            if call.args[0][0] in {'mise', 'tofu'}
+        ] == ['main', 'main', 'flan', 'flan', 'flan', 'main']
         listing, saved, show, apply, delete = tofu
         assert listing == ['workspace', 'list', '-no-color']
         assert saved[-1] == f'-out={show[-1]}'
@@ -139,3 +144,11 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
             assert [args[0] for args in tofu] == ['workspace', 'plan', 'show']
         else:
             assert tofu == [['workspace', 'list', '-no-color']]
+
+
+def test_forbid_default(monkeypatch: MonkeyPatch):
+    monkeypatch.setattr('sys.argv', ['helicopyter.retire', '--workspace', 'default'])
+    with patch('subprocess.check_output', autospec=True) as command, raises(SystemExit) as error:
+        run_module('helicopyter.retire', run_name='__main__')
+    assert error.value.code == 2
+    command.assert_not_called()
