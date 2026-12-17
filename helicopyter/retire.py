@@ -118,11 +118,21 @@ def main() -> None:
                 ])
                 plan = loads(check_output(['mise', 'tact', 'show', CONA, workspace, '-json', path]))
                 script = f'{CONA}-{workspace}'
-                pattern = fqdn(environ['RETIRE_DOMAIN'], workspace) + '*'
+                uqdn = environ.get('UQDN')
+                routes = (
+                    {
+                        'cloudflare_workers_route.this': {
+                            'script': script,
+                            'pattern': fqdn(uqdn, workspace) + '*',
+                        }
+                    }
+                    if uqdn
+                    else {}
+                )
                 expected = {
                     'cloudflare_workers_script.this': {'script_name': script},
                     'cloudflare_workers_script_subdomain.this': {'script_name': script},
-                    'cloudflare_workers_route.this': {'script': script, 'pattern': pattern},
+                    **routes,
                 }
                 unexpected = next(
                     (

@@ -15,7 +15,6 @@ def preview(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv('ORGN', 'org')
     monkeypatch.setenv('CONA', 'cona')
     monkeypatch.setenv('INSH_TF', 'tofu')
-    monkeypatch.setenv('RETIRE_DOMAIN', 'cona.example.com/docs/')
     monkeypatch.setattr('sys.argv', ['helicopyter.retire', '--workspace', 'flan'])
 
 
@@ -35,6 +34,8 @@ def preview(monkeypatch: MonkeyPatch) -> None:
         'foreign',
         'redeployed',
         'wrong-route',
+        'private',
+        'unverified-route',
         'dns',
         'failed',
     ),
@@ -92,6 +93,17 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         },
     }
     resources = [route]
+    monkeypatch.setenv(
+        'UQDN', '' if scenario in {'private', 'unverified-route'} else 'cona.example.com/docs/'
+    )
+    if scenario == 'private':
+        resources = [
+            {
+                'mode': 'managed',
+                'address': 'cloudflare_workers_script.this',
+                'change': {'actions': ['delete'], 'before': {'script_name': 'cona-flan'}},
+            }
+        ]
     if scenario == 'dns':
         resources.append({**route, 'address': 'cloudflare_dns_record.this'})
     recheck = github.copy()
@@ -114,6 +126,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
             ],
         ) as command,
         {
+            'unverified-route': raises(ValueError, match='Unexpected'),
             'wrong-route': raises(ValueError, match='Unexpected'),
             'dns': raises(ValueError, match='Unexpected'),
             'redeployed': raises(ValueError, match='changed'),
@@ -123,7 +136,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         run_module('helicopyter.retire', run_name='__main__')
     commands = [call.args[0] for call in command.call_args_list]
     tact = [args[2:] for args in commands if args[:2] == ['mise', 'tact']]
-    if scenario in {'closed', 'open'}:
+    if scenario in {'closed', 'open', 'private'}:
         listing, saved, show, apply, delete = tact
         assert listing == ['workspace', 'cona', 'main', 'list', '-no-color']
         assert saved == ['plan', 'cona', 'flan', '-destroy', '-input=false', f'-out={show[-1]}']
@@ -135,7 +148,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         assert all('POST' not in args for args in commands)
         if scenario == 'failed':
             assert tact[-1][0] == 'apply'
-        elif scenario in {'dry-run', 'wrong-route', 'dns', 'redeployed'}:
+        elif scenario in {'dry-run', 'wrong-route', 'unverified-route', 'dns', 'redeployed'}:
             assert [args[0] for args in tact] == ['workspace', 'plan', 'show']
         else:
             assert tact == [['workspace', 'cona', 'main', 'list', '-no-color']]
