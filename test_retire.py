@@ -15,7 +15,7 @@ def preview(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv('ORGN', 'biobuddies')
     monkeypatch.setenv('CONA', 'speedrun')
     monkeypatch.setenv('INSH_TF', 'tofu')
-    monkeypatch.setattr('sys.argv', ['helicopyter.retire', '--workspace', 'flan'])
+    monkeypatch.setattr('sys.argv', ['helicopyter.retire'])
 
 
 @mark.parametrize(
@@ -47,13 +47,13 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
     branches = []
     if scenario in {'branch', 'open', 'building', 'protected'}:
         branches.append({
-            'name': 'flan',
+            'name': 'toolbump',
             'protected': scenario == 'protected',
             'commit': {'sha': 'def' if scenario == 'building' else 'abc'},
         })
     pull = {
         'head': {
-            'ref': 'flan',
+            'ref': 'toolbump',
             'sha': 'abc',
             'repo': {
                 'full_name': 'fork/speedrun' if scenario == 'foreign' else 'biobuddies/speedrun'
@@ -63,8 +63,8 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
     }
     deployment = {
         'id': 2,
-        'environment': 'flan',
-        'ref': 'flan',
+        'environment': 'toolbump',
+        'ref': 'toolbump',
         'sha': 'abc',
         'created_at': datetime.now(UTC).isoformat()
         if scenario == 'new'
@@ -76,7 +76,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
     if scenario == 'changed':
         deployments.append({**deployment, 'id': 99, 'sha': 'def'})
     github = [
-        dumps([[{'name': 'flan'}]] if scenario == 'tag' else [[]]),
+        dumps([[{'name': 'toolbump'}]] if scenario == 'tag' else [[]]),
         dumps([branches]),
         dumps([deployments]),
         dumps([[pull]]),
@@ -87,10 +87,10 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         'change': {
             'actions': ['delete'],
             'before': {
-                'script': 'speedrun-flan',
+                'script': 'speedrun-toolbump',
                 'pattern': 'example.com/*'
                 if scenario == 'wrong-route'
-                else 'speedrun-flan.example.com/docs/*',
+                else 'speedrun-toolbump.example.com/docs/*',
             },
         },
     }
@@ -103,7 +103,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
             {
                 'mode': 'managed',
                 'address': 'cloudflare_workers_script.this',
-                'change': {'actions': ['delete'], 'before': {'script_name': 'speedrun-flan'}},
+                'change': {'actions': ['delete'], 'before': {'script_name': 'speedrun-toolbump'}},
             }
         ]
     if scenario == 'dns':
@@ -117,7 +117,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
             autospec=True,
             side_effect=[
                 *([] if dry else [b'', b'abc\n', b'abc\n']),
-                '  default\n* main\n  prod\n  flan\n',
+                '  default\n* main\n  prod\n  toolbump\n',
                 *github,
                 '',
                 dumps({'resource_changes': resources}),
@@ -141,10 +141,17 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
     if scenario in {'closed', 'open', 'private'}:
         listing, saved, show, apply, delete = tact
         assert listing == ['workspace', 'speedrun', 'main', 'list', '-no-color']
-        assert saved == ['plan', 'speedrun', 'flan', '-destroy', '-input=false', f'-out={show[-1]}']
-        assert show[:-1] == ['show', 'speedrun', 'flan', '-json']
-        assert apply == ['apply', 'speedrun', 'flan', '-input=false', show[-1]]
-        assert delete == ['workspace', 'speedrun', 'main', 'delete', 'flan']
+        assert saved == [
+            'plan',
+            'speedrun',
+            'toolbump',
+            '-destroy',
+            '-input=false',
+            f'-out={show[-1]}',
+        ]
+        assert show[:-1] == ['show', 'speedrun', 'toolbump', '-json']
+        assert apply == ['apply', 'speedrun', 'toolbump', '-input=false', show[-1]]
+        assert delete == ['workspace', 'speedrun', 'main', 'delete', 'toolbump']
         assert commands[-1][-1] == 'state=inactive'
     else:
         assert all('POST' not in args for args in commands)
@@ -154,11 +161,3 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
             assert [args[0] for args in tact] == ['workspace', 'plan', 'show']
         else:
             assert tact == [['workspace', 'speedrun', 'main', 'list', '-no-color']]
-
-
-def test_forbid_default(monkeypatch: MonkeyPatch):
-    monkeypatch.setattr('sys.argv', ['helicopyter.retire', '--workspace', 'default'])
-    with patch('subprocess.check_output', autospec=True) as command, raises(SystemExit) as error:
-        run_module('helicopyter.retire', run_name='__main__')
-    assert error.value.code == 2
-    command.assert_not_called()

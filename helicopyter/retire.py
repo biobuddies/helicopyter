@@ -29,10 +29,7 @@ def github(endpoint: str) -> list[dict[str, Any]]:
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--workspace')
     args = parser.parse_args()
-    if args.workspace == 'default':
-        parser.error('The default workspace is forbidden')
     if not args.dry_run and (
         check_output(['git', 'status', '--porcelain'])
         or check_output(['git', 'rev-parse', 'HEAD'])
@@ -43,11 +40,7 @@ def main() -> None:
         ['mise', 'tact', 'workspace', CONA, 'main', 'list', '-no-color'], text=True
     )
     workspaces = set(findall(r'(?m)^[* ]+([a-z0-9][a-z0-9-]{0,62})$', listing))
-    for workspace in sorted(
-        name
-        for name in workspaces - {'default', 'main', 'prod'}
-        if args.workspace is None or args.workspace == name
-    ):
+    for workspace in sorted(workspaces - {'default', 'main', 'prod'}):
         with TemporaryDirectory() as directory:
             path = f'{directory}/retire.tfplan'
             deployment = None
