@@ -45,7 +45,7 @@ def main() -> None:
     workspaces = set(findall(r'(?m)^[* ]+([a-z0-9][a-z0-9-]{0,62})$', listing))
     for workspace in sorted(
         name
-        for name in workspaces - {'default', 'main', 'prod', 'production', 'staging'}
+        for name in workspaces - {'default', 'main', 'prod'}
         if args.workspace is None or args.workspace == name
     ):
         with TemporaryDirectory() as directory:

@@ -28,7 +28,7 @@ def preview(monkeypatch: MonkeyPatch) -> None:
         'tag',
         'building',
         'protected',
-        'production',
+        'production-flag',
         'changed',
         'new',
         'foreign',
@@ -67,7 +67,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         'created_at': datetime.now(UTC).isoformat()
         if scenario == 'new'
         else '2020-01-01T00:00:00Z',
-        'production_environment': scenario == 'production',
+        'production_environment': scenario == 'production-flag',
         'performed_via_github_app': {'slug': 'github-actions'},
     }
     deployments = [deployment]
