@@ -12,8 +12,8 @@ from pytest import MonkeyPatch, fixture, mark, raises
 
 @fixture(autouse=True)
 def preview(monkeypatch: MonkeyPatch) -> None:
-    monkeypatch.setenv('ORGN', 'org')
-    monkeypatch.setenv('CONA', 'cona')
+    monkeypatch.setenv('ORGN', 'biobuddies')
+    monkeypatch.setenv('CONA', 'speedrun')
     monkeypatch.setenv('INSH_TF', 'tofu')
     monkeypatch.setattr('sys.argv', ['helicopyter.retire', '--workspace', 'flan'])
 
@@ -55,7 +55,9 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         'head': {
             'ref': 'flan',
             'sha': 'abc',
-            'repo': {'full_name': 'fork/cona' if scenario == 'foreign' else 'org/cona'},
+            'repo': {
+                'full_name': 'fork/speedrun' if scenario == 'foreign' else 'biobuddies/speedrun'
+            },
         },
         'state': 'open' if scenario in {'open', 'building', 'protected'} else 'closed',
     }
@@ -85,23 +87,23 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         'change': {
             'actions': ['delete'],
             'before': {
-                'script': 'cona-flan',
+                'script': 'speedrun-flan',
                 'pattern': 'example.com/*'
                 if scenario == 'wrong-route'
-                else 'cona-flan.example.com/docs/*',
+                else 'speedrun-flan.example.com/docs/*',
             },
         },
     }
     resources = [route]
     monkeypatch.setenv(
-        'UQDN', '' if scenario in {'private', 'unverified-route'} else 'cona.example.com/docs/'
+        'UQDN', '' if scenario in {'private', 'unverified-route'} else 'speedrun.example.com/docs/'
     )
     if scenario == 'private':
         resources = [
             {
                 'mode': 'managed',
                 'address': 'cloudflare_workers_script.this',
-                'change': {'actions': ['delete'], 'before': {'script_name': 'cona-flan'}},
+                'change': {'actions': ['delete'], 'before': {'script_name': 'speedrun-flan'}},
             }
         ]
     if scenario == 'dns':
@@ -138,11 +140,11 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
     tact = [args[2:] for args in commands if args[:2] == ['mise', 'tact']]
     if scenario in {'closed', 'open', 'private'}:
         listing, saved, show, apply, delete = tact
-        assert listing == ['workspace', 'cona', 'main', 'list', '-no-color']
-        assert saved == ['plan', 'cona', 'flan', '-destroy', '-input=false', f'-out={show[-1]}']
-        assert show[:-1] == ['show', 'cona', 'flan', '-json']
-        assert apply == ['apply', 'cona', 'flan', '-input=false', show[-1]]
-        assert delete == ['workspace', 'cona', 'main', 'delete', 'flan']
+        assert listing == ['workspace', 'speedrun', 'main', 'list', '-no-color']
+        assert saved == ['plan', 'speedrun', 'flan', '-destroy', '-input=false', f'-out={show[-1]}']
+        assert show[:-1] == ['show', 'speedrun', 'flan', '-json']
+        assert apply == ['apply', 'speedrun', 'flan', '-input=false', show[-1]]
+        assert delete == ['workspace', 'speedrun', 'main', 'delete', 'flan']
         assert commands[-1][-1] == 'state=inactive'
     else:
         assert all('POST' not in args for args in commands)
@@ -151,7 +153,7 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
         elif scenario in {'dry-run', 'wrong-route', 'unverified-route', 'dns', 'redeployed'}:
             assert [args[0] for args in tact] == ['workspace', 'plan', 'show']
         else:
-            assert tact == [['workspace', 'cona', 'main', 'list', '-no-color']]
+            assert tact == [['workspace', 'speedrun', 'main', 'list', '-no-color']]
 
 
 def test_forbid_default(monkeypatch: MonkeyPatch):
