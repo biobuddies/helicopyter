@@ -103,7 +103,6 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
             autospec=True,
             side_effect=[
                 *([] if dry else [b'', b'abc\n', b'abc\n']),
-                b'',
                 '  default\n* main\n  prod\n  flan\n',
                 *github,
                 '',
@@ -123,27 +122,23 @@ def test_retire(scenario: str, monkeypatch: MonkeyPatch):
     ):
         run_module('helicopyter.retire', run_name='__main__')
     commands = [call.args[0] for call in command.call_args_list]
-    tofu = [args[2:] for args in commands if args[0] == 'tofu']
+    tact = [args[2:] for args in commands if args[:2] == ['mise', 'tact']]
     if scenario in {'closed', 'open'}:
-        assert [
-            call.kwargs['env']['TF_WORKSPACE']
-            for call in command.call_args_list
-            if call.args[0][0] in {'mise', 'tofu'}
-        ] == ['main', 'main', 'flan', 'flan', 'flan', 'main']
-        listing, saved, show, apply, delete = tofu
-        assert listing == ['workspace', 'list', '-no-color']
-        assert saved[-1] == f'-out={show[-1]}'
-        assert apply == ['apply', '-input=false', show[-1]]
-        assert delete == ['workspace', 'delete', 'flan']
+        listing, saved, show, apply, delete = tact
+        assert listing == ['workspace', 'cona', 'main', 'list', '-no-color']
+        assert saved == ['plan', 'cona', 'flan', '-destroy', '-input=false', f'-out={show[-1]}']
+        assert show[:-1] == ['show', 'cona', 'flan', '-json']
+        assert apply == ['apply', 'cona', 'flan', '-input=false', show[-1]]
+        assert delete == ['workspace', 'cona', 'main', 'delete', 'flan']
         assert commands[-1][-1] == 'state=inactive'
     else:
         assert all('POST' not in args for args in commands)
         if scenario == 'failed':
-            assert tofu[-1][0] == 'apply'
+            assert tact[-1][0] == 'apply'
         elif scenario in {'dry-run', 'wrong-route', 'dns', 'redeployed'}:
-            assert [args[0] for args in tofu] == ['workspace', 'plan', 'show']
+            assert [args[0] for args in tact] == ['workspace', 'plan', 'show']
         else:
-            assert tofu == [['workspace', 'list', '-no-color']]
+            assert tact == [['workspace', 'cona', 'main', 'list', '-no-color']]
 
 
 def test_forbid_default(monkeypatch: MonkeyPatch):

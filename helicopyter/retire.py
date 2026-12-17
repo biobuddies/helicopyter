@@ -26,16 +26,6 @@ def github(endpoint: str) -> list[dict[str, Any]]:
     ]
 
 
-def tofu(*args: str, workspace: str) -> str:
-    if not workspace or workspace == 'default':
-        raise ValueError('Expected a named OpenTofu workspace')
-    return check_output(
-        [environ['INSH_TF'], f'-chdir=deploys/{CONA}/terraform', *args],
-        env={**environ, 'TF_WORKSPACE': workspace},
-        text=True,
-    )
-
-
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true')
@@ -49,8 +39,9 @@ def main() -> None:
         != check_output(['gh', 'api', f'repos/{REPOSITORY}/commits/main', '--jq', '.sha'])
     ):
         raise SystemExit('Retirement requires a clean checkout of current main')
-    check_output(['mise', 'tinit', CONA, '-input=false'], env={**environ, 'TF_WORKSPACE': 'main'})
-    listing = tofu('workspace', 'list', '-no-color', workspace='main')
+    listing = check_output(
+        ['mise', 'tact', 'workspace', CONA, 'main', 'list', '-no-color'], text=True
+    )
     workspaces = set(findall(r'(?m)^[* ]+([a-z0-9][a-z0-9-]{0,62})$', listing))
     for workspace in sorted(
         name
@@ -99,8 +90,8 @@ def main() -> None:
                 if recheck:
                     if not eligible or latest is None or latest['id'] != deployment:
                         raise ValueError(f'Preview changed during planning for {workspace}')
-                    tofu('apply', '-input=false', path, workspace=workspace)
-                    tofu('workspace', 'delete', workspace, workspace='main')
+                    check_output(['mise', 'tact', 'apply', CONA, workspace, '-input=false', path])
+                    check_output(['mise', 'tact', 'workspace', CONA, 'main', 'delete', workspace])
                     check_output([
                         'gh',
                         'api',
@@ -115,8 +106,17 @@ def main() -> None:
                 if not eligible or latest is None:
                     break
                 deployment = latest['id']
-                tofu('plan', '-destroy', '-input=false', f'-out={path}', workspace=workspace)
-                plan = loads(tofu('show', '-json', path, workspace=workspace))
+                check_output([
+                    'mise',
+                    'tact',
+                    'plan',
+                    CONA,
+                    workspace,
+                    '-destroy',
+                    '-input=false',
+                    f'-out={path}',
+                ])
+                plan = loads(check_output(['mise', 'tact', 'show', CONA, workspace, '-json', path]))
                 script = f'{CONA}-{workspace}'
                 pattern = fqdn(environ['RETIRE_DOMAIN'], workspace) + '*'
                 expected = {
