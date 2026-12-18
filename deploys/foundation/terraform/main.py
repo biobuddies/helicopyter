@@ -63,3 +63,27 @@ repository = resource.github_repository.this(
 )
 for name in repositories:
     Block('moved')(from_=getattr(resource.github_repository, name), to=repository[name])
+
+resource.github_repository_ruleset.main(
+    for_each=resource.github_repository.this,
+    bypass_actors=Block('bypass_actors')(
+        actor_id=1, actor_type='OrganizationAdmin', bypass_mode='always'
+    ),
+    conditions=Block('conditions')(
+        ref_name=Block('ref_name')(exclude=[], include=['~DEFAULT_BRANCH'])
+    ),
+    enforcement='active',
+    name='main',
+    repository=each.value.name,
+    rules=Block('rules')(
+        deletion=True,
+        non_fast_forward=True,
+        pull_request=Block('pull_request')(
+            dismiss_stale_reviews_on_push=True,
+            required_approving_review_count=0,
+            required_review_thread_resolution=True,
+        ),
+        required_linear_history=True,
+    ),
+    target='branch',
+)
