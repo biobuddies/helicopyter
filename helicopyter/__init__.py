@@ -47,7 +47,8 @@ class Block:
                 pass
             return child
         if kwargs:
-            self.attributes = kwargs
+            # PEP 8 trailing underscore avoids keywords, e.g. moved blocks' from_
+            self.attributes = {key.removesuffix('_'): value for key, value in kwargs.items()}
         if labels:
             self.labels = (*self.labels, *labels)
         if self not in registry:
@@ -63,6 +64,9 @@ class Block:
 
     def __getattr__(self, name: str) -> 'Block':  # noqa: D105
         return Block(self.kind, *self.labels, name)
+
+    def __getitem__(self, key: int | str) -> 'Block':  # noqa: D105
+        return Block(f'{self}[{dumps(key)}]')
 
     def __setattr__(self, name: str, value: Any) -> None:  # noqa: D105
         if isinstance(value, Block):
@@ -102,7 +106,8 @@ provider = Block('provider')
 resource = Block('resource')
 variable = Block('variable')
 
-# Read-side references (e.g. local.cona, var.giha)
+# Read-side references (e.g. each.key, local.cona, var.giha)
+each = Block('each')
 local = Block('local')
 var = Block('var')
 

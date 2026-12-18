@@ -27,7 +27,7 @@ provider "github" {
 
 import {
   id = "spamhammer"
-  to = github_repository.spamhammer
+  to = github_repository.this["spamhammer"]
 }
 
 resource "github_actions_organization_workflow_permissions" "biobuddies" {
@@ -36,211 +36,149 @@ resource "github_actions_organization_workflow_permissions" "biobuddies" {
   organization_slug                = "biobuddies"
 }
 
-resource "github_repository" "airdjang" {
+resource "github_repository" "this" {
+  for_each = {
+    airdjang = {
+      description = "Airflow + Django"
+      topics      = ["airflow", "django", "python"]
+    }
+    allowedflare = {
+      description = "Intranet connectivity for Django and more"
+      topics      = ["django", "python"]
+    }
+    android-translation-layer = {
+      description = "Fork of gitlab.com/android_translation_layer/android_translation_layer"
+      topics      = ["android", "java"]
+    }
+    art-standalone = {
+      description = "Fork of gitlab.com/android_translation_layer/art_standalone"
+      topics      = ["android", "java"]
+    }
+    django-plugin-field-day = {
+      description = "Django plugin field day"
+      topics      = ["django", "python"]
+    }
+    helicopyter = {
+      description = "Python-defined infrastructure"
+      topics      = ["ansible", "cdktf", "python", "terraform"]
+    }
+    mapmymates = {
+      description = "Map contacts from address books"
+      topics      = ["django", "python"]
+    }
+    mapmymerchants = {
+      description = "Map merchants from card transactions"
+      topics      = ["django", "python"]
+    }
+    mapmymoney = {
+      description = "Chart cash flow and map merchants from transactions"
+      topics      = ["django", "python"]
+    }
+    measles = {
+      description = "Continuous cookiecutter featuring mise"
+      topics      = ["cookiecutter", "python"]
+    }
+    qemu = {
+      description = "Fork of gitlab.com/qemu-project/qemu"
+      topics      = ["c", "emulator"]
+    }
+    spamhammer = {
+      description = "Easily trigger multiple responses to unsolicited email"
+      topics      = ["django", "python"]
+    }
+    styleforce = {
+      description = "Autoformat the Rule of Three and more"
+      topics      = ["autoformatting"]
+    }
+    wellplated = {
+      description = "Python Django models for liquid handling"
+      topics      = ["django", "python"]
+    }
+  }
   allow_auto_merge            = true
   allow_merge_commit          = false
   allow_rebase_merge          = true
   allow_squash_merge          = true
   allow_update_branch         = true
   delete_branch_on_merge      = true
-  description                 = "Airflow + Django"
+  description                 = each.value.description
   has_issues                  = true
   has_projects                = false
   has_wiki                    = false
   merge_commit_message        = "PR_BODY"
   merge_commit_title          = "PR_TITLE"
-  name                        = "airdjang"
+  name                        = each.key
   squash_merge_commit_message = "PR_BODY"
   squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["airflow", "django", "python"]
+  topics                      = each.value.topics
 }
 
-resource "github_repository" "allowedflare" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Intranet connectivity for Django and more"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "allowedflare"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["django", "python"]
+moved {
+  from = github_repository.airdjang
+  to   = github_repository.this["airdjang"]
 }
 
-resource "github_repository" "django-plugin-field-day" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Django plugin field day"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "django-plugin-field-day"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["django", "python"]
+moved {
+  from = github_repository.allowedflare
+  to   = github_repository.this["allowedflare"]
 }
 
-resource "github_repository" "helicopyter" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Python-defined infrastructure"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "helicopyter"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["ansible", "cdktf", "python", "terraform"]
+moved {
+  from = github_repository.android-translation-layer
+  to   = github_repository.this["android-translation-layer"]
 }
 
-resource "github_repository" "mapmymates" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Map contacts from address books"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "mapmymates"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["django", "python"]
+moved {
+  from = github_repository.art-standalone
+  to   = github_repository.this["art-standalone"]
 }
 
-resource "github_repository" "mapmymerchants" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Map merchants from card transactions"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "mapmymerchants"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["django", "python"]
+moved {
+  from = github_repository.django-plugin-field-day
+  to   = github_repository.this["django-plugin-field-day"]
 }
 
-resource "github_repository" "mapmymoney" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Chart cash flow and map merchants from transactions"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "mapmymoney"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["django", "python"]
+moved {
+  from = github_repository.helicopyter
+  to   = github_repository.this["helicopyter"]
 }
 
-resource "github_repository" "measles" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Continuous cookiecutter featuring mise"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "measles"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["cookiecutter", "python"]
+moved {
+  from = github_repository.mapmymates
+  to   = github_repository.this["mapmymates"]
 }
 
-resource "github_repository" "spamhammer" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Easily trigger multiple responses to unsolicited email"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "spamhammer"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["django", "python"]
+moved {
+  from = github_repository.mapmymerchants
+  to   = github_repository.this["mapmymerchants"]
 }
 
-resource "github_repository" "styleforce" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Autoformat the Rule of Three and more"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "styleforce"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["autoformatting"]
+moved {
+  from = github_repository.mapmymoney
+  to   = github_repository.this["mapmymoney"]
 }
 
-resource "github_repository" "wellplated" {
-  allow_auto_merge            = true
-  allow_merge_commit          = false
-  allow_rebase_merge          = true
-  allow_squash_merge          = true
-  allow_update_branch         = true
-  delete_branch_on_merge      = true
-  description                 = "Python Django models for liquid handling"
-  has_issues                  = true
-  has_projects                = false
-  has_wiki                    = false
-  merge_commit_message        = "PR_BODY"
-  merge_commit_title          = "PR_TITLE"
-  name                        = "wellplated"
-  squash_merge_commit_message = "PR_BODY"
-  squash_merge_commit_title   = "PR_TITLE"
-  topics                      = ["django", "python"]
+moved {
+  from = github_repository.measles
+  to   = github_repository.this["measles"]
+}
+
+moved {
+  from = github_repository.qemu
+  to   = github_repository.this["qemu"]
+}
+
+moved {
+  from = github_repository.spamhammer
+  to   = github_repository.this["spamhammer"]
+}
+
+moved {
+  from = github_repository.styleforce
+  to   = github_repository.this["styleforce"]
+}
+
+moved {
+  from = github_repository.wellplated
+  to   = github_repository.this["wellplated"]
 }
