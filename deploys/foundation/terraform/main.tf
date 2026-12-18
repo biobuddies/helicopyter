@@ -106,3 +106,32 @@ moved {
   from = github_repository.measles
   to   = github_repository.this["measles"]
 }
+
+resource "github_repository_ruleset" "main" {
+  for_each = github_repository.this
+  bypass_actors {
+    actor_id    = 1
+    actor_type  = "OrganizationAdmin"
+    bypass_mode = "always"
+  }
+  conditions {
+    ref_name {
+      exclude = []
+      include = ["~DEFAULT_BRANCH"]
+    }
+  }
+  enforcement = "active"
+  name        = "main"
+  repository  = each.value.name
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    pull_request {
+      dismiss_stale_reviews_on_push     = true
+      required_approving_review_count   = 0
+      required_review_thread_resolution = true
+    }
+    required_linear_history = true
+  }
+  target = "branch"
+}
