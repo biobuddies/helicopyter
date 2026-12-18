@@ -9,6 +9,7 @@ from pytest import MonkeyPatch
 from helicopyter import (
     Block,
     data,
+    each,
     local,
     multisynth,
     number,
@@ -295,3 +296,14 @@ def test_labels_and_kwargs_in_one_call() -> None:
     registry.clear()
     assert blk.labels == ('mylabel',)
     assert blk.attributes == {'key': 'value'}
+
+
+def test_for_each_moved() -> None:
+    """Each references, from_ keyword, and instance addresses render for_each with moved."""
+    Block('moved')(from_=resource.null_resource.old, to=resource.null_resource.this['new'])
+    resource.null_resource.this(for_each={'new': 1}, triggers={'value': each.value})
+    hcl = '\n\n'.join(block.to_hcl() for block in registry)
+    registry.clear()
+    assert '  from = null_resource.old' in hcl
+    assert '  to = null_resource.this["new"]' in hcl
+    assert '    value = each.value' in hcl
