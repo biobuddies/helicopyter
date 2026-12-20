@@ -77,7 +77,7 @@ norecursedirs = ['.venv', 'node_modules', '{{cookiecutter.dot}}']
 [tool.setuptools]
 py-modules = ['helicopyter']
 
-# TODO measles renders py-modules only; teach it packages, then stop overriding after cookiecutter
+# TODO meek renders py-modules only; teach it packages, then stop overriding after cookiecutter
 [tool.setuptools.packages.find]
 exclude = ['deploys*', 'node_modules*'] # Applies to wheel but not sdist
 

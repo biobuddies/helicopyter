@@ -51,6 +51,7 @@ backend = "aqua:casey/just"
 specifiers = ["1.36.0"]
 
 [tools.just."platforms.linux-arm64"]
+checksum = "sha256:bb3886b15e2cbcb9c0eb19956297d36de4eaef45b89d3f5fa5d1fc4ed3b5b51d"
 url = "https://github.com/casey/just/releases/download/1.36.0/just-1.36.0-aarch64-unknown-linux-musl.tar.gz"
 url_api = "https://api.github.com/repos/casey/just/releases/assets/195984514"
 
@@ -60,5 +61,6 @@ url = "https://github.com/casey/just/releases/download/1.36.0/just-1.36.0-x86_64
 url_api = "https://api.github.com/repos/casey/just/releases/assets/195984340"
 
 [tools.just."platforms.macos-arm64"]
+checksum = "sha256:e7a824c4d92cdea270b61474bd48e851aedc4c65f9c5245c12b32df6de9b536f"
 url = "https://github.com/casey/just/releases/download/1.36.0/just-1.36.0-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/casey/just/releases/assets/195984273"

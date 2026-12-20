@@ -1,0 +1,35 @@
+name: replan
+
+on: # yamllint disable-line rule:truthy
+    workflow_run:
+        branches: [main]
+        types: [completed]
+        workflows: [act]
+
+permissions:
+    actions: write
+    pull-requests: read
+
+jobs:
+    # Rerun pull request plans deferred or outdated by the apply on main
+    replan:
+        if: github.event.workflow_run.event == 'push'
+        runs-on: ubuntu-latest
+        steps:
+            - shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  api=repos/$GITHUB_REPOSITORY
+                  same_repository=".head.repo.full_name == \"$GITHUB_REPOSITORY\""
+                  rerunnable='.name == "build-deploy" and .status == "completed"
+                      and .conclusion != "skipped"'
+                  for sha in $(gh api "$api/pulls?per_page=100" \
+                      --jq ".[] | select($same_repository) | .head.sha"); do
+                      run=$(gh api "$api/actions/workflows/act.yaml/runs?head_sha=$sha" \
+                          --jq '.workflow_runs[0].id // empty')
+                      for job in $([[ ! $run ]] || gh api "$api/actions/runs/$run/jobs" \
+                          --jq ".jobs[] | select($rerunnable) | .id"); do
+                          gh api --method POST "$api/actions/jobs/$job/rerun"
+                      done
+                  done
