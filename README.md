@@ -98,6 +98,8 @@ Translate CDKTF-specific properties and nested structures to the provider's Terr
 Python strings are quoted; use references such as `var.message` or `Block('length(var.items)')`
 when you need an unquoted Terraform expression. Use `Block('output', 'name')(value=...)` for outputs.
 Preserve any `count`, `for_each`, lifecycle, import, or moved blocks used by the old configuration.
+Reference `each.key` and instances like `resource.<type>.this['key']`; write `from_=` in
+`Block('moved')` since `from` is a Python keyword.
 Raw CDKTF configurations may have generated resource IDs; preserve their actual Terraform addresses,
 not just their Python construct names.
 
