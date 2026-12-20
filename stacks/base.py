@@ -26,6 +26,7 @@ def provide(source: str, version: str, **kwargs: Any) -> Block:
         skip_region_validation='true',
         skip_requesting_account_id='true',
         skip_s3_checksum='true',
+        use_lockfile='true',
         use_path_style='true',
     )
     name = source.rsplit('/', maxsplit=1)[-1]
