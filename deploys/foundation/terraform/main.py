@@ -8,12 +8,14 @@ repositories = {
     'allowedflare': ('Intranet connectivity for Django and more', ['django', 'python']),
     'django-plugin-field-day': ('Django plugin field day', ['django', 'python']),
     'helicopyter': ('Python-defined infrastructure', ['ansible', 'cdktf', 'python', 'terraform']),
-    'mapmymates': ('Map contacts from address books', ['django', 'python']),
-    'mapmymerchants': ('Map merchants from card transactions', ['django', 'python']),
+    'mapmymates': ('Map contacts from address books', ['contacts', 'django', 'python']),
     'mapmymoney': ('Chart cash flow and map merchants from transactions', ['django', 'python']),
-    'measles': ('Continuous cookiecutter featuring mise', ['cookiecutter', 'python']),
-    'spamhammer': ('Easily trigger multiple responses to unsolicited email', ['django', 'python']),
-    'styleforce': ('Autoformat the Rule of Three and more', ['autoformatting']),
+    'meek': ('Continuous cookiecutter featuring mise', ['cookiecutter', 'mise', 'python']),
+    'spamhammer': (
+        'Easily trigger multiple responses to unsolicited email',
+        ['django', 'email', 'python'],
+    ),
+    'styleforce': ('Autoformat the Rule of Three and more', ['autoformat', 'gritql', 'python']),
     'wellplated': ('Python Django models for liquid handling', ['django', 'python']),
 }
 
@@ -52,7 +54,10 @@ repository = resource.github_repository.this(
     topics=each.value.topics,
 )
 Block('import')(id='helicopyter', to=repository['helicopyter'])
-Block('moved')(from_=resource.github_repository.measles, to=repository['measles'])
+Block('moved')(from_=resource.github_repository.measles, to=repository['meek'])
+Block('removed')(
+    from_=resource.github_repository.mapmymerchants, lifecycle=Block('lifecycle')(destroy=False)
+)
 
 resource.github_repository_ruleset.main(
     for_each=resource.github_repository.this,
