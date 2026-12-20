@@ -2,10 +2,90 @@
 
 lockfile_version = 3
 
+[[tools."github:biobuddies/helicopyter"]]
+version = "2026.41.2"
+backend = "github:biobuddies/helicopyter"
+specifiers = ["2026.41.2"]
+
+[tools."github:biobuddies/helicopyter".options]
+asset_pattern = "*linux_amd64.zip"
+
+[tools."github:biobuddies/helicopyter"."platforms.linux-arm64"]
+checksum = "sha256:99691ed1d01b12a61e21a1979808cfa6102d0009026dac6bd4ee5007c14d0a55"
+checksum_source = "mise-versions"
+url = "https://github.com/biobuddies/helicopyter/releases/download/v2026.41.2/terraform-provider-cloudflare_5.27.0-startup.2_linux_amd64.zip"
+url_api = "https://api.github.com/repos/biobuddies/helicopyter/releases/assets/650368131"
+
+[tools."github:biobuddies/helicopyter"."platforms.linux-arm64-musl"]
+checksum = "sha256:99691ed1d01b12a61e21a1979808cfa6102d0009026dac6bd4ee5007c14d0a55"
+checksum_source = "mise-versions"
+url = "https://github.com/biobuddies/helicopyter/releases/download/v2026.41.2/terraform-provider-cloudflare_5.27.0-startup.2_linux_amd64.zip"
+url_api = "https://api.github.com/repos/biobuddies/helicopyter/releases/assets/650368131"
+
+[tools."github:biobuddies/helicopyter"."platforms.linux-x64"]
+checksum = "sha256:99691ed1d01b12a61e21a1979808cfa6102d0009026dac6bd4ee5007c14d0a55"
+checksum_source = "mise-versions"
+url = "https://github.com/biobuddies/helicopyter/releases/download/v2026.41.2/terraform-provider-cloudflare_5.27.0-startup.2_linux_amd64.zip"
+url_api = "https://api.github.com/repos/biobuddies/helicopyter/releases/assets/650368131"
+
+[tools."github:biobuddies/helicopyter"."platforms.linux-x64-musl"]
+checksum = "sha256:99691ed1d01b12a61e21a1979808cfa6102d0009026dac6bd4ee5007c14d0a55"
+checksum_source = "mise-versions"
+url = "https://github.com/biobuddies/helicopyter/releases/download/v2026.41.2/terraform-provider-cloudflare_5.27.0-startup.2_linux_amd64.zip"
+url_api = "https://api.github.com/repos/biobuddies/helicopyter/releases/assets/650368131"
+
+[[tools."github:github/gh-stack"]]
+version = "0.2.0"
+backend = "github:github/gh-stack"
+specifiers = ["0.2.0"]
+
+[tools."github:github/gh-stack"."platforms.linux-arm64"]
+checksum = "sha256:d29684746f337a580667605b34877e5624792bcc390e61473a050bd4839557bf"
+url = "https://github.com/github/gh-stack/releases/download/v0.2.0/linux-arm64"
+url_api = "https://api.github.com/repos/github/gh-stack/releases/assets/606428372"
+provenance = "github-attestations"
+
+[tools."github:github/gh-stack"."platforms.linux-arm64-musl"]
+checksum = "sha256:d29684746f337a580667605b34877e5624792bcc390e61473a050bd4839557bf"
+url = "https://github.com/github/gh-stack/releases/download/v0.2.0/linux-arm64"
+url_api = "https://api.github.com/repos/github/gh-stack/releases/assets/606428372"
+provenance = "github-attestations"
+
+[tools."github:github/gh-stack"."platforms.linux-x64"]
+checksum = "sha256:577065033b49d4505730ea0ad43ab1b0374b0d9b1308e9765647a6aa8eba3cb7"
+url = "https://github.com/github/gh-stack/releases/download/v0.2.0/linux-amd64"
+url_api = "https://api.github.com/repos/github/gh-stack/releases/assets/606428373"
+provenance = "github-attestations"
+
+[tools."github:github/gh-stack"."platforms.linux-x64-musl"]
+checksum = "sha256:577065033b49d4505730ea0ad43ab1b0374b0d9b1308e9765647a6aa8eba3cb7"
+url = "https://github.com/github/gh-stack/releases/download/v0.2.0/linux-amd64"
+url_api = "https://api.github.com/repos/github/gh-stack/releases/assets/606428373"
+provenance = "github-attestations"
+
+[tools."github:github/gh-stack"."platforms.macos-arm64"]
+checksum = "sha256:d8033f653f2b98d08e36e423f79d4f243653186b9c1cbe8310397dba5d6ac71e"
+url = "https://github.com/github/gh-stack/releases/download/v0.2.0/darwin-arm64"
+url_api = "https://api.github.com/repos/github/gh-stack/releases/assets/606428322"
+provenance = "github-attestations"
+
+[tools."github:github/gh-stack"."platforms.macos-x64"]
+checksum = "sha256:22ddb2887934316b610e4d16a0c81cdd39e659aad29a0e0fd14e6f7d0f80317a"
+url = "https://github.com/github/gh-stack/releases/download/v0.2.0/darwin-amd64"
+url_api = "https://api.github.com/repos/github/gh-stack/releases/assets/606428320"
+provenance = "github-attestations"
+
+[tools."github:github/gh-stack"."platforms.windows-x64"]
+checksum = "sha256:866f6a8b8cce340ec82f5d9c3e526d8434fecf60a36d274cb126701038147d8a"
+url = "https://github.com/github/gh-stack/releases/download/v0.2.0/windows-amd64.exe"
+url_api = "https://api.github.com/repos/github/gh-stack/releases/assets/606428408"
+provenance = "github-attestations"
+
 [[tools.lychee]]
 version = "0.23.0"
 backend = "aqua:lycheeverse/lychee"
 specifiers = ["0.23.0"]
+unsupported_platforms = ["macos-x64"]
 
 [tools.lychee."platforms.linux-arm64"]
 checksum = "sha256:97eb93b02a7d78a752fc33e5b0983439ccaadbf3db952b68a0a4401acd92e6e0"

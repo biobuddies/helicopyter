@@ -6,7 +6,7 @@ from helicopyter import Parameters, multisynth
 from helicopyter.cloudflare import fqdn
 
 if argv[1:2] == ['fqdn']:
-    print(fqdn(*argv[2:]))  # noqa: T201
+    print(fqdn(*argv[2:]))
 else:
     args = Parameters().parse_args()
     multisynth(
