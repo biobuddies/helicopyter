@@ -100,6 +100,8 @@ when you need an unquoted Terraform expression. Use `Block('output', 'name')(val
 Preserve any `count`, `for_each`, lifecycle, import, or moved blocks used by the old configuration.
 Reference `each.key` and instances like `resource.<type>.this['key']`; write `from_=` in
 `Block('moved')` since `from` is a Python keyword.
+Nest a block with `rules=Block('rules')(...)`, repeat one by passing a list of blocks, and
+write an empty one as `Block('lifecycle')()`.
 Raw CDKTF configurations may have generated resource IDs; preserve their actual Terraform addresses,
 not just their Python construct names.
 

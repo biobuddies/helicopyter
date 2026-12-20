@@ -307,3 +307,19 @@ def test_for_each_moved() -> None:
     assert '  from = null_resource.old' in hcl
     assert '  to = null_resource.this["new"]' in hcl
     assert '    value = each.value' in hcl
+
+
+def test_nested_blocks_repeat_empty_and_stay_out_of_registry() -> None:
+    """Lists of blocks repeat, empty blocks keep braces, and only top-level blocks register."""
+    resource.github_repository_ruleset.this(
+        bypass_actors=[Block('bypass_actors')(actor_id=1), Block('bypass_actors')(actor_id=2)],
+        lifecycle=Block('lifecycle')(),
+        rules=Block('rules')(creation=Block('creation')()),
+    )
+    assert [block.kind for block in registry] == ['resource']
+    hcl = registry[0].to_hcl()
+    registry.clear()
+    assert hcl.count('  bypass_actors {') == 2
+    assert '  lifecycle {}' in hcl
+    assert '    creation {}' in hcl
+    assert ' = [' not in hcl

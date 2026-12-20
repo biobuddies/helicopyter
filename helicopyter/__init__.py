@@ -13,11 +13,30 @@ from typing import Any
 from tap import Tap
 
 registry: list['Block'] = []
+top_level_kinds = {
+    'check',
+    'data',
+    'import',
+    'locals',
+    'module',
+    'moved',
+    'output',
+    'provider',
+    'removed',
+    'resource',
+    'terraform',
+    'variable',
+}
+
+
+def defines_block(value: Any) -> bool:
+    """Distinguish a called (possibly empty) block from a reference like var.name."""
+    return isinstance(value, Block) and (value.called or bool(value.attributes))
 
 
 def quote(value: Any, depth: int = 1) -> str:
     if isinstance(value, Block):
-        return value.to_hcl(depth) if value.attributes else str(value)
+        return value.to_hcl(depth) if defines_block(value) else str(value)
     if isinstance(value, bool):
         return 'true' if value else 'false'
     if isinstance(value, dict):
@@ -37,6 +56,7 @@ class Block:
         self.kind = kind
         self.labels = labels
         self.attributes = {}
+        self.called = False
 
     def __call__(self, *labels: str, **kwargs: Any) -> 'Block':  # noqa: D102
         if labels and not kwargs:
@@ -51,7 +71,8 @@ class Block:
             self.attributes = {key.removesuffix('_'): value for key, value in kwargs.items()}
         if labels:
             self.labels = (*self.labels, *labels)
-        if self not in registry:
+        self.called = True
+        if self.kind in top_level_kinds and self not in registry:
             registry.append(self)
         try:
             parent = object.__getattribute__(self, 'parent')
@@ -84,8 +105,10 @@ class Block:
             return f'{head}}}'
         parts = []
         for key, value in self.attributes.items():
-            if isinstance(value, Block) and value.attributes:
+            if defines_block(value):
                 parts.append(value.to_hcl(depth + 1))
+            elif isinstance(value, list) and value and all(map(defines_block, value)):
+                parts.extend(item.to_hcl(depth + 1) for item in value)
             else:
                 parts.append(f'{pad}  {key} = {quote(value, depth + 1)}')
         return f'{head}\n{"\n".join(parts)}\n{pad}}}'
@@ -163,15 +186,7 @@ def multisynth(  # noqa: C901, PLR0912
         main = import_module(module_path)
         if not hasattr(main, 'synth'):
             hashicorp_configuration_language = True
-            children = {
-                id(value)
-                for block in registry
-                for value in block.attributes.values()
-                if isinstance(value, Block) and value.attributes
-            }
-            unformatted_body = '\n\n'.join(
-                block.to_hcl() for block in registry if id(block) not in children
-            )
+            unformatted_body = '\n\n'.join(block.to_hcl() for block in registry)
             registry.clear()
             for singleton in (terraform, terraform.required_providers, terraform.backend, tlocals):
                 singleton.attributes.clear()
