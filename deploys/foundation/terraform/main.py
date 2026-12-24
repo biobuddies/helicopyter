@@ -53,3 +53,27 @@ repository = resource.github_repository.this(
 )
 Block('import')(id='helicopyter', to=repository['helicopyter'])
 Block('moved')(from_=resource.github_repository.measles, to=repository['measles'])
+
+resource.github_repository_ruleset.main(
+    for_each=resource.github_repository.this,
+    bypass_actors=Block('bypass_actors')(
+        actor_id=1, actor_type='OrganizationAdmin', bypass_mode='always'
+    ),
+    conditions=Block('conditions')(
+        ref_name=Block('ref_name')(exclude=[], include=['~DEFAULT_BRANCH'])
+    ),
+    enforcement='active',
+    name='main',
+    repository=each.value.name,
+    rules=Block('rules')(
+        deletion=True,
+        non_fast_forward=True,
+        pull_request=Block('pull_request')(
+            dismiss_stale_reviews_on_push=False,
+            required_approving_review_count=0,
+            required_review_thread_resolution=False,
+        ),
+        required_linear_history=True,
+    ),
+    target='branch',
+)
