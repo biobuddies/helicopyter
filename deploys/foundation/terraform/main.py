@@ -86,7 +86,8 @@ resource.github_repository_ruleset.main(
                     context=Block('required_check.value'),
                     integration_id=15368,  # GitHub Actions
                 ),
-            )
+            ),
+            strict_required_status_checks_policy=True,
         ),
     ),
     target='branch',

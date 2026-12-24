@@ -153,6 +153,7 @@ resource "github_repository_ruleset" "main" {
           integration_id = 15368
         }
       }
+      strict_required_status_checks_policy = true
     }
   }
   target = "branch"
