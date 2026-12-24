@@ -127,7 +127,7 @@ resource "github_repository_ruleset" "main" {
     deletion         = true
     non_fast_forward = true
     pull_request {
-      allowed_merge_methods             = ["rebase", "squash"]
+      allowed_merge_methods             = ["squash", "rebase"]
       dismiss_stale_reviews_on_push     = false
       required_approving_review_count   = 0
       required_review_thread_resolution = false

@@ -69,7 +69,8 @@ resource.github_repository_ruleset.main(
         deletion=True,
         non_fast_forward=True,
         pull_request=Block('pull_request')(
-            allowed_merge_methods=['rebase', 'squash'],
+            # Unsorted to match GitHub: the provider compares order
+            allowed_merge_methods=['squash', 'rebase'],
             dismiss_stale_reviews_on_push=False,
             required_approving_review_count=0,
             required_review_thread_resolution=False,
