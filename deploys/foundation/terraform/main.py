@@ -54,7 +54,6 @@ repository = resource.github_repository.this(
 Block('import')(id='helicopyter', to=repository['helicopyter'])
 Block('moved')(from_=resource.github_repository.measles, to=repository['measles'])
 
-# Jobs in meek's act.yaml. Repositories lagging meek catch up in their next pull request.
 default_checks = ['build-deploy', 'check', 'tabularize', 'test']
 override_checks = {'styleforce': ['check', 'tabularize', 'test-release']}
 resource.github_repository_ruleset.main(
