@@ -54,8 +54,11 @@ repository = resource.github_repository.this(
 Block('import')(id='helicopyter', to=repository['helicopyter'])
 Block('moved')(from_=resource.github_repository.measles, to=repository['measles'])
 
+# Jobs in meek's act.yaml. Repositories lagging meek catch up in their next pull request.
+default_checks = ['build-deploy', 'check', 'tabularize', 'test']
+override_checks = {'styleforce': ['check', 'tabularize', 'test-release']}
 resource.github_repository_ruleset.main(
-    for_each=resource.github_repository.this,
+    for_each={name: override_checks.get(name, default_checks) for name in repositories},
     bypass_actors=Block('bypass_actors')(
         actor_id=1, actor_type='OrganizationAdmin', bypass_mode='always'
     ),
@@ -64,7 +67,7 @@ resource.github_repository_ruleset.main(
     ),
     enforcement='active',
     name='main',
-    repository=each.value.name,
+    repository=Block('github_repository.this[each.key].name'),
     rules=Block('rules')(
         deletion=True,
         non_fast_forward=True,
@@ -76,6 +79,15 @@ resource.github_repository_ruleset.main(
             required_review_thread_resolution=False,
         ),
         required_linear_history=True,
+        required_status_checks=Block('required_status_checks')(
+            dynamic=Block('dynamic')('required_check')(
+                for_each=each.value,
+                content=Block('content')(
+                    context=Block('required_check.value'),
+                    integration_id=15368,  # GitHub Actions
+                ),
+            )
+        ),
     ),
     target='branch',
 )
