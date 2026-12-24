@@ -127,9 +127,9 @@ resource "github_repository_ruleset" "main" {
     deletion         = true
     non_fast_forward = true
     pull_request {
-      dismiss_stale_reviews_on_push     = true
+      dismiss_stale_reviews_on_push     = false
       required_approving_review_count   = 0
-      required_review_thread_resolution = true
+      required_review_thread_resolution = false
     }
     required_linear_history = true
   }

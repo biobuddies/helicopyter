@@ -69,9 +69,9 @@ resource.github_repository_ruleset.main(
         deletion=True,
         non_fast_forward=True,
         pull_request=Block('pull_request')(
-            dismiss_stale_reviews_on_push=True,
+            dismiss_stale_reviews_on_push=False,
             required_approving_review_count=0,
-            required_review_thread_resolution=True,
+            required_review_thread_resolution=False,
         ),
         required_linear_history=True,
     ),
