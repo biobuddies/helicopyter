@@ -108,7 +108,19 @@ moved {
 }
 
 resource "github_repository_ruleset" "main" {
-  for_each = github_repository.this
+  for_each = {
+    airdjang                = ["build-deploy", "check", "tabularize", "test"]
+    allowedflare            = ["build-deploy", "check", "tabularize", "test"]
+    django-plugin-field-day = ["build-deploy", "check", "tabularize", "test"]
+    helicopyter             = ["build-deploy", "check", "tabularize", "test"]
+    mapmymates              = ["build-deploy", "check", "tabularize", "test"]
+    mapmymerchants          = ["build-deploy", "check", "tabularize", "test"]
+    mapmymoney              = ["build-deploy", "check", "tabularize", "test"]
+    measles                 = ["build-deploy", "check", "tabularize", "test"]
+    spamhammer              = ["build-deploy", "check", "tabularize", "test"]
+    styleforce              = ["check", "tabularize", "test-release"]
+    wellplated              = ["build-deploy", "check", "tabularize", "test"]
+  }
   bypass_actors {
     actor_id    = 1
     actor_type  = "OrganizationAdmin"
@@ -122,16 +134,27 @@ resource "github_repository_ruleset" "main" {
   }
   enforcement = "active"
   name        = "main"
-  repository  = each.value.name
+  repository  = github_repository.this[each.key].name
   rules {
     deletion         = true
     non_fast_forward = true
     pull_request {
+      allowed_merge_methods             = ["squash", "rebase"]
       dismiss_stale_reviews_on_push     = false
       required_approving_review_count   = 0
       required_review_thread_resolution = false
     }
     required_linear_history = true
+    required_status_checks {
+      dynamic "required_check" {
+        for_each = each.value
+        content {
+          context        = required_check.value
+          integration_id = 15368
+        }
+      }
+      strict_required_status_checks_policy = true
+    }
   }
   target = "branch"
 }
