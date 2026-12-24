@@ -35,18 +35,6 @@ set -o errexit -o nounset -o pipefail
 [[ ${1-} != main ]] || uv publish --trusted-publishing always
 '''
 
-[tasks.pre-commit-all]
-# TODO harmonize pyproject.toml packaging then drop this override to restore mise cookiecutter
-run = '''
-#!/usr/bin/env bash
-set -o errexit -o nounset -o pipefail
-mise pre-commit "$@"
-mise lychee  # Requires Internet
-mise uv-pip-compile  # needs Internet
-[[ $(mise envi) == local ]] || { git diff --color=always --exit-code; exit $?; }
-git diff --cached --quiet || echo Auto-staged modifications
-'''
-
 [tasks.test]
 run = '''
 #!/usr/bin/env bash

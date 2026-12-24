@@ -29,3 +29,5 @@ default_context:
         test:
             # TODO drop with the legacy justfile once allowedflare and lynch-library adopt measles
             - rust-just
+    python_packages:
+        - stacks
