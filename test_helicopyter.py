@@ -14,6 +14,7 @@ from helicopyter import (
     multisynth,
     number,
     only_main,
+    provide,
     provider,
     quote,
     registry,
@@ -190,6 +191,19 @@ def test_multisynth_filters_children() -> None:
     assert hcl.count('required_providers {') == 1
     assert '  backend "s3" {' in hcl
     assert '  required_providers {' in hcl
+
+
+def test_provide(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr('helicopyter.cona', 'demo')
+    registry.clear()
+    terraform.attributes.clear()
+    provider_hcl = provide('integrations/github', '6.6.0', owner='biobuddies').to_hcl()
+    terraform_hcl = terraform.to_hcl()
+    registry.clear()
+    terraform.attributes.clear()
+    assert provider_hcl == 'provider "github" {\n  owner = "biobuddies"\n}'
+    assert 'key = "demo.tfstate"' in terraform_hcl
+    assert 'source = "integrations/github"' in terraform_hcl
 
 
 def test_multisynth_isolates_deploys(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
