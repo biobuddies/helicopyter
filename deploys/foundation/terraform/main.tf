@@ -17,7 +17,7 @@ terraform {
   required_providers {
     github = {
       source  = "integrations/github"
-      version = ">=6.6.0"
+      version = ">=6.9.0"
     }
   }
 }
@@ -45,6 +45,10 @@ resource "github_repository" "this" {
     django-plugin-field-day = {
       description = "Django plugin field day"
       topics      = ["django", "python"]
+    }
+    falling-notes = {
+      description = "Fork of github.com/christianpasinrey/falling-notes"
+      topics      = ["javascript", "midi", "piano"]
     }
     helicopyter = {
       description = "Python-defined infrastructure"
@@ -86,12 +90,15 @@ resource "github_repository" "this" {
   allow_update_branch         = true
   delete_branch_on_merge      = true
   description                 = each.value.description
+  fork                        = each.key == "falling-notes" ? "true" : null
   has_issues                  = true
   has_projects                = false
   has_wiki                    = false
   merge_commit_message        = "PR_BODY"
   merge_commit_title          = "PR_TITLE"
   name                        = each.key
+  source_owner                = each.key == "falling-notes" ? "christianpasinrey" : null
+  source_repo                 = each.key == "falling-notes" ? each.key : null
   squash_merge_commit_message = "PR_BODY"
   squash_merge_commit_title   = "PR_TITLE"
   topics                      = each.value.topics
@@ -112,6 +119,7 @@ resource "github_repository_ruleset" "main" {
     airdjang                = ["build-deploy", "check", "tabularize", "test"]
     allowedflare            = ["build-deploy", "check", "tabularize", "test"]
     django-plugin-field-day = ["build-deploy", "check", "tabularize", "test"]
+    falling-notes           = []
     helicopyter             = ["build-deploy", "check", "tabularize", "test"]
     mapmymates              = ["build-deploy", "check", "tabularize", "test"]
     mapmymerchants          = ["build-deploy", "check", "tabularize", "test"]
@@ -145,15 +153,18 @@ resource "github_repository_ruleset" "main" {
       required_review_thread_resolution = false
     }
     required_linear_history = true
-    required_status_checks {
-      dynamic "required_check" {
-        for_each = each.value
-        content {
-          context        = required_check.value
-          integration_id = 15368
+    dynamic "required_status_checks" {
+      for_each = length(each.value) > 0 ? [true] : []
+      content {
+        dynamic "required_check" {
+          for_each = each.value
+          content {
+            context        = required_check.value
+            integration_id = 15368
+          }
         }
+        strict_required_status_checks_policy = true
       }
-      strict_required_status_checks_policy = true
     }
   }
   target = "branch"
