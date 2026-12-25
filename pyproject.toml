@@ -74,12 +74,8 @@ source_pkgs = ['helicopyter']
 [tool.pytest.ini_options]
 norecursedirs = ['.venv', 'node_modules', '{{cookiecutter.dot}}']
 
-[tool.setuptools]
-py-modules = ['helicopyter']
-
-# TODO meek renders py-modules only; teach it packages, then stop overriding after cookiecutter
 [tool.setuptools.packages.find]
-exclude = ['deploys*', 'node_modules*'] # Applies to wheel but not sdist
+include = ['helicopyter*']
 
 [tool.setuptools_scm]
 # Skip provider release tags like terraform-provider-cloudflare-v5.27.0-startup.1

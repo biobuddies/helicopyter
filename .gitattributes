@@ -1,0 +1,2 @@
+# setuptools_scm packs git archive output into the sdist
+deploys/ export-ignore

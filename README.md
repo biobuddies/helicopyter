@@ -121,9 +121,8 @@ configuration imports directly in your project's dependencies. The legacy exampl
 Change `from helicopyter import HeliStack` to `from helicopyter.cdktf import HeliStack`.
 `synth(stack: HeliStack)`, `stack.provide`, and `stack.push` continue to work. `HeliStack` removes
 CDKTF's `App` boilerplate and allocates logical IDs in Terraform's resource-prefix style instead
-of CDK's hash-suffix style. Custom `HeliStack` subclasses remain supported; the example R2 subclass
-now lives at `stacks.cdktf.BaseStack`. The CDKTF CLI and an npm installation of CDKTF are not required
-by Helicopyter; Node.js itself must be available to JSII.
+of CDK's hash-suffix style. Custom `HeliStack` subclasses remain supported. The CDKTF CLI and an npm
+installation of CDKTF are not required by Helicopyter; Node.js itself must be available to JSII.
 
 Legacy deployments can keep CDKTF's `import_from` and `move_from_id` methods. The `demos` extra
 installs the Python provider packages used by this repository's legacy examples. Repository

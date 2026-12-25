@@ -1,7 +1,6 @@
 """Grant access to people in the Biobuddies GitHub organization."""
 
-from helicopyter import resource
-from stacks.base import provide
+from helicopyter import provide, resource
 
 try:
     # Full membership not checked into the public repository

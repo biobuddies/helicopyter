@@ -1,7 +1,6 @@
 """Configure GitHub repositories."""
 
-from helicopyter import Block, each, resource
-from stacks.base import provide
+from helicopyter import Block, each, provide, resource
 
 repositories = {
     'airdjang': ('Airflow + Django', ['airflow', 'django', 'python']),
