@@ -23,7 +23,9 @@ requires-python = '>=3.12'
 dynamic = ['version']
 
 dependencies = [
-    
+
+    'markupsafe',
+
     'typed-argument-parser',
     
 ]
@@ -76,6 +78,9 @@ norecursedirs = ['.venv', 'node_modules', '{{cookiecutter.dot}}']
 
 [tool.setuptools.packages.find]
 include = ['helicopyter*']
+
+[tool.setuptools.package-data]
+'helicopyter.music' = ['*.css']
 
 [tool.setuptools_scm]
 # Skip provider release tags like terraform-provider-cloudflare-v5.27.0-startup.1
