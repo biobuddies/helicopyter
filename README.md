@@ -57,8 +57,14 @@ jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID re
 ```
 
 `python -m helicopyter fqdn URL ENVI` prints where `jam()` serves a workspace, such as
-`rivertide-branch.biobuddi.es/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
-Subcommands are reserved: codenames must never be `fqdn`.
+`speedrun-some-fix.biobuddi.es/` for `speedrun.biobuddi.es/` and `some-fix`; `main` serves `URL`.
+To synthesize a deployment named `fqdn`, run `python -m helicopyter -- fqdn`.
+
+Use a full Cloudflare zone with Universal SSL and a proxied wildcard DNS record. Each preview
+fits one label under the zone apex, including the site prefix for subdomains. Workers routes
+reuse the wildcard certificate without Advanced Certificate Manager. Avoid per-host certificates
+and Workers Custom Domains, which can publish individual names in Certificate Transparency logs.
+DNS queries and deployment links can still reveal preview names.
 
 ## 2. Migrate existing CDKTF to Python Syntax for Terraform
 
