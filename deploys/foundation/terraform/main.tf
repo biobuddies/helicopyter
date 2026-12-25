@@ -52,27 +52,23 @@ resource "github_repository" "this" {
     }
     mapmymates = {
       description = "Map contacts from address books"
-      topics      = ["django", "python"]
-    }
-    mapmymerchants = {
-      description = "Map merchants from card transactions"
-      topics      = ["django", "python"]
+      topics      = ["contacts", "django", "python"]
     }
     mapmymoney = {
       description = "Chart cash flow and map merchants from transactions"
       topics      = ["django", "python"]
     }
-    measles = {
+    meek = {
       description = "Continuous cookiecutter featuring mise"
-      topics      = ["cookiecutter", "python"]
+      topics      = ["cookiecutter", "mise", "python"]
     }
     spamhammer = {
       description = "Easily trigger multiple responses to unsolicited email"
-      topics      = ["django", "python"]
+      topics      = ["django", "email", "python"]
     }
     styleforce = {
       description = "Autoformat the Rule of Three and more"
-      topics      = ["autoformatting"]
+      topics      = ["autoformat", "gritql", "python"]
     }
     wellplated = {
       description = "Python Django models for liquid handling"
@@ -104,7 +100,14 @@ import {
 
 moved {
   from = github_repository.measles
-  to   = github_repository.this["measles"]
+  to   = github_repository.this["meek"]
+}
+
+removed {
+  from = github_repository.mapmymerchants
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "github_repository_ruleset" "main" {
