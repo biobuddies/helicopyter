@@ -57,7 +57,7 @@ jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID re
 ```
 
 `python -m helicopyter fqdn URL ENVI` prints where `jam()` serves a workspace, such as
-`rivertide-branch.biobuddi.es/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
+`speedrun-some-fix.biobuddi.es/` for `speedrun.biobuddi.es/` and `some-fix`; `main` serves `URL`.
 To synthesize a deployment named `fqdn`, run `python -m helicopyter -- fqdn`.
 
 Use a full Cloudflare zone with Universal SSL and a proxied wildcard DNS record. Each preview
