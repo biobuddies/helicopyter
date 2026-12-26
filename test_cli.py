@@ -2,11 +2,11 @@
 
 from os import environ, pathsep
 from pathlib import Path
-from subprocess import check_output, run
+from subprocess import PIPE, CalledProcessError, check_output
 from sys import executable
 from textwrap import dedent
 
-from pytest import mark
+from pytest import mark, raises
 
 
 @mark.parametrize(
@@ -71,6 +71,7 @@ def test_fqdn() -> None:
 
 
 def test_fqdn_usage() -> None:
-    result = run([executable, '-m', 'helicopyter', 'fqdn'], capture_output=True, check=False)
-    assert result.returncode
-    assert b'fqdn URL ENVI' in result.stderr
+    with raises(CalledProcessError) as error:
+        check_output([executable, '-m', 'helicopyter', 'fqdn'], stderr=PIPE)
+    assert error.value.returncode == 1
+    assert error.value.stderr == b'Usage: python -m helicopyter fqdn URL ENVI\n'
