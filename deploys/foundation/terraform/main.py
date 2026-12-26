@@ -53,10 +53,13 @@ repository = resource.github_repository.this(
 Block('import')(id='helicopyter', to=repository['helicopyter'])
 Block('moved')(from_=resource.github_repository.measles, to=repository['measles'])
 
-default_checks = ['build-deploy', 'check', 'tabularize', 'test']
-override_checks = {'styleforce': ['check', 'tabularize', 'test-release']}
 resource.github_repository_ruleset.main(
-    for_each={name: override_checks.get(name, default_checks) for name in repositories},
+    for_each={
+        name: {'styleforce': ['check', 'tabularize', 'test-release']}.get(
+            name, ['build-deploy', 'check', 'tabularize', 'test']
+        )
+        for name in repositories
+    },
     bypass_actors=Block('bypass_actors')(
         actor_id=1, actor_type='OrganizationAdmin', bypass_mode='always'
     ),

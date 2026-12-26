@@ -8,21 +8,23 @@ from sys import argv
 
 def format_bash(match: Match[str]) -> str:
     """Keep TOML delimiters outside shfmt."""
-    formatted = check_output(
-        [
-            'shfmt',
-            '--binary-next-line',
-            '--case-indent',
-            '--simplify',
-            '--indent',
-            '4',
-            '--language-dialect',
-            'bash',
-        ],
-        input=match['script'],
-        text=True,
+    return match[0].replace(
+        match['script'],
+        check_output(
+            [
+                'shfmt',
+                '--binary-next-line',
+                '--case-indent',
+                '--simplify',
+                '--indent',
+                '4',
+                '--language-dialect',
+                'bash',
+            ],
+            input=match['script'],
+            text=True,
+        ),
     )
-    return match[0].replace(match['script'], formatted)
 
 
 for path in map(Path, argv[1:]):
