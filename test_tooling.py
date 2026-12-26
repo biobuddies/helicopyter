@@ -3,7 +3,7 @@
 from os import environ, getenv
 from pathlib import Path
 from re import match
-from subprocess import call, check_output
+from subprocess import check_output, run
 
 
 def test_just():
@@ -33,7 +33,7 @@ def test_autoformat_j2_html():
     check_output(['git', 'add', str(test_path)])
     try:
         # The final djlint --lint step rejects this fragment for lacking lang, title, etc.
-        call(['mise', 'autoformat-j2-html'], env={**environ, 'AUTOFORMAT_EXCLUDES': ''})
+        run(['mise', 'autoformat-j2-html'], check=False, env={**environ, 'AUTOFORMAT_EXCLUDES': ''})
         assert test_path.read_text() == (
             '<html>\n'
             '    <body>\n'

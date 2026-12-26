@@ -33,14 +33,14 @@ def quote(value: Any, depth: int = 1) -> str:
 class Block:
     """HCL block prototype; each __call__ creates a new registered Block instance."""
 
-    def __init__(self, kind: str, *args: str) -> None:
+    def __init__(self, kind: str, *labels: str) -> None:
         self.kind = kind
-        self.labels = args
+        self.labels = labels
         self.attributes = {}
 
-    def __call__(self, *args: str, **kwargs: Any) -> 'Block':  # noqa: D102
-        if args and not kwargs:
-            child = Block(self.kind, *self.labels, *args)
+    def __call__(self, *labels: str, **kwargs: Any) -> 'Block':  # noqa: D102
+        if labels and not kwargs:
+            child = Block(self.kind, *self.labels, *labels)
             try:  # noqa: SIM105 matches the try below
                 object.__setattr__(child, 'parent', object.__getattribute__(self, 'parent'))
             except AttributeError:
@@ -49,8 +49,8 @@ class Block:
         if kwargs:
             # PEP 8 trailing underscore avoids keywords, e.g. moved blocks' from_
             self.attributes = {key.removesuffix('_'): value for key, value in kwargs.items()}
-        if args:
-            self.labels = (*self.labels, *args)
+        if labels:
+            self.labels = (*self.labels, *labels)
         if self not in registry:
             registry.append(self)
         try:

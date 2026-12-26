@@ -177,20 +177,14 @@ def test_multisynth_filters_children() -> None:
     """Blocks that are attr values in other blocks only render nested."""
     terraform.backend('s3')(bucket='tf', key='cona.tfstate', region='auto')
     terraform.required_providers(github={'source': 'integrations/github', 'version': '~> 6.0'})
-    hcl = '\n\n'.join(
-        b.to_hcl()
-        for b in [
-            b
-            for b in registry
-            if id(b)
-            not in {
-                id(value)
-                for block in registry
-                for value in block.attributes.values()
-                if isinstance(value, Block) and value.attributes
-            }
-        ]
-    )
+    children = {
+        id(value)
+        for block in registry
+        for value in block.attributes.values()
+        if isinstance(value, Block) and value.attributes
+    }
+    top_level = [b for b in registry if id(b) not in children]
+    hcl = '\n\n'.join(b.to_hcl() for b in top_level)
     registry.clear()
     assert hcl.startswith('terraform {')
     assert hcl.count('backend "s3" {') == 1
