@@ -173,18 +173,12 @@ def test_only_main() -> None:
     assert guard not in rendered['github_membership.always']
 
 
-def test_multisynth_filters_children() -> None:
+def test_terraform_children_stay_out_of_registry() -> None:
     """Blocks that are attr values in other blocks only render nested."""
     terraform.backend('s3')(bucket='tf', key='cona.tfstate', region='auto')
     terraform.required_providers(github={'source': 'integrations/github', 'version': '~> 6.0'})
-    children = {
-        id(value)
-        for block in registry
-        for value in block.attributes.values()
-        if isinstance(value, Block) and value.attributes
-    }
-    top_level = [b for b in registry if id(b) not in children]
-    hcl = '\n\n'.join(b.to_hcl() for b in top_level)
+    assert registry == [terraform]
+    hcl = terraform.to_hcl()
     registry.clear()
     assert hcl.startswith('terraform {')
     assert hcl.count('backend "s3" {') == 1
@@ -304,12 +298,19 @@ def test_list_attribute_in_block() -> None:
 
 
 def test_labels_and_kwargs_in_one_call() -> None:
-    """Single __call__ with labels+kwargs mutates labels and attributes together."""
-    blk = Block('thing')
-    blk('mylabel', key='value')
+    """Single __call__ with labels+kwargs creates child without mutating prototype."""
+    first = resource('null_resource', 'first', count=1)
+    second = resource('null_resource', 'second', count=2)
+    backend = terraform.backend('s3', bucket='tf')
+    blocks, nested = registry.copy(), terraform.attributes.copy()
     registry.clear()
-    assert blk.labels == ('mylabel',)
-    assert blk.attributes == {'key': 'value'}
+    terraform.attributes.clear()
+    assert blocks == [first, second, terraform]
+    assert nested == {'backend': backend}
+    assert (first.labels, first.attributes) == (('null_resource', 'first'), {'count': 1})
+    assert (second.labels, second.attributes) == (('null_resource', 'second'), {'count': 2})
+    assert (backend.labels, backend.attributes) == (('s3',), {'bucket': 'tf'})
+    assert resource.labels == terraform.backend.labels == ()
 
 
 def test_for_each_moved() -> None:
@@ -321,3 +322,19 @@ def test_for_each_moved() -> None:
     assert '  from = null_resource.old' in hcl
     assert '  to = null_resource.this["new"]' in hcl
     assert '    value = each.value' in hcl
+
+
+def test_nested_blocks_repeat_empty_and_stay_out_of_registry() -> None:
+    """Lists of blocks repeat, empty blocks keep braces, and only top-level blocks register."""
+    resource.github_repository_ruleset.this(
+        bypass_actors=[Block('bypass_actors')(actor_id=1), Block('bypass_actors')(actor_id=2)],
+        lifecycle=Block('lifecycle')(),
+        rules=Block('rules')(creation=Block('creation')()),
+    )
+    assert [block.kind for block in registry] == ['resource']
+    hcl = registry[0].to_hcl()
+    registry.clear()
+    assert hcl.count('  bypass_actors {') == 2
+    assert '  lifecycle {}' in hcl
+    assert '    creation {}' in hcl
+    assert ' = [' not in hcl

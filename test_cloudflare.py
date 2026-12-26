@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pytest import MonkeyPatch, fixture, mark, raises
 
 import helicopyter
-from helicopyter import Block, registry
+from helicopyter import registry
 from helicopyter.cloudflare import fqdn, jam
 
 
@@ -16,13 +16,7 @@ def render(monkeypatch: MonkeyPatch) -> Callable[[str], dict[str, str]]:
 
     def inner(url: str) -> dict[str, str]:
         jam(url, account_id='account', zone_id='zone')
-        children = {
-            id(value)
-            for block in registry
-            for value in block.attributes.values()
-            if isinstance(value, Block) and value.attributes
-        }
-        blocks = {str(block): block.to_hcl() for block in registry if id(block) not in children}
+        blocks = {str(block): block.to_hcl() for block in registry}
         registry.clear()
         return blocks
 

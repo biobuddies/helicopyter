@@ -42,6 +42,18 @@ resource "github_repository" "this" {
       description = "Intranet connectivity for Django and more"
       topics      = ["django", "python"]
     }
+    android-translation-layer = {
+      description = "Fork of gitlab.com/android_translation_layer/android_translation_layer"
+      topics      = ["android", "java"]
+    }
+    art-standalone = {
+      description = "Fork of gitlab.com/android_translation_layer/art_standalone"
+      topics      = ["android", "java"]
+    }
+    cxml = {
+      description = "Markdown reference for **cXML (commerce eXtensible Markup Language)**"
+      topics      = ["cxml", "python", "xml"]
+    }
     django-plugin-field-day = {
       description = "Django plugin field day"
       topics      = ["django", "python"]
@@ -61,6 +73,14 @@ resource "github_repository" "this" {
     meek = {
       description = "Continuous cookiecutter featuring mise"
       topics      = ["cookiecutter", "mise", "python"]
+    }
+    qemu = {
+      description = "Fork of gitlab.com/qemu-project/qemu"
+      topics      = ["c", "emulator"]
+    }
+    scheming = {
+      description = "Cache and render public specification sources"
+      topics      = []
     }
     spamhammer = {
       description = "Easily trigger multiple responses to unsolicited email"
@@ -112,17 +132,21 @@ removed {
 
 resource "github_repository_ruleset" "main" {
   for_each = {
-    airdjang                = ["build-deploy", "check", "tabularize", "test"]
-    allowedflare            = ["build-deploy", "check", "tabularize", "test"]
-    django-plugin-field-day = ["build-deploy", "check", "tabularize", "test"]
-    helicopyter             = ["build-deploy", "check", "tabularize", "test"]
-    mapmymates              = ["build-deploy", "check", "tabularize", "test"]
-    mapmymerchants          = ["build-deploy", "check", "tabularize", "test"]
-    mapmymoney              = ["build-deploy", "check", "tabularize", "test"]
-    measles                 = ["build-deploy", "check", "tabularize", "test"]
-    spamhammer              = ["build-deploy", "check", "tabularize", "test"]
-    styleforce              = ["check", "tabularize", "test-release"]
-    wellplated              = ["build-deploy", "check", "tabularize", "test"]
+    airdjang                  = ["build-deploy", "check", "tabularize", "test"]
+    allowedflare              = ["build-deploy", "check", "tabularize", "test"]
+    android-translation-layer = ["build-deploy", "check", "tabularize", "test"]
+    art-standalone            = ["build-deploy", "check", "tabularize", "test"]
+    cxml                      = ["build-deploy", "check", "tabularize", "test"]
+    django-plugin-field-day   = ["build-deploy", "check", "tabularize", "test"]
+    helicopyter               = ["build-deploy", "check", "tabularize", "test"]
+    mapmymates                = ["build-deploy", "check", "tabularize", "test"]
+    mapmymoney                = ["build-deploy", "check", "tabularize", "test"]
+    meek                      = ["build-deploy", "check", "tabularize", "test"]
+    qemu                      = ["build-deploy", "check", "tabularize", "test"]
+    scheming                  = ["build-deploy", "check", "tabularize", "test"]
+    spamhammer                = ["build-deploy", "check", "tabularize", "test"]
+    styleforce                = ["check", "tabularize", "test-release"]
+    wellplated                = ["build-deploy", "check", "tabularize", "test"]
   }
   bypass_actors {
     actor_id    = 1
