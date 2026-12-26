@@ -6,11 +6,25 @@ from stacks.base import provide
 repositories = {
     'airdjang': ('Airflow + Django', ['airflow', 'django', 'python']),
     'allowedflare': ('Intranet connectivity for Django and more', ['django', 'python']),
+    'android-translation-layer': (
+        'Fork of gitlab.com/android_translation_layer/android_translation_layer',
+        ['android', 'java'],
+    ),
+    'art-standalone': (
+        'Fork of gitlab.com/android_translation_layer/art_standalone',
+        ['android', 'java'],
+    ),
+    'cxml': (
+        'Markdown reference for **cXML (commerce eXtensible Markup Language)**',
+        ['cxml', 'python', 'xml'],
+    ),
     'django-plugin-field-day': ('Django plugin field day', ['django', 'python']),
     'helicopyter': ('Python-defined infrastructure', ['ansible', 'cdktf', 'python', 'terraform']),
     'mapmymates': ('Map contacts from address books', ['contacts', 'django', 'python']),
     'mapmymoney': ('Chart cash flow and map merchants from transactions', ['django', 'python']),
     'meek': ('Continuous cookiecutter featuring mise', ['cookiecutter', 'mise', 'python']),
+    'qemu': ('Fork of gitlab.com/qemu-project/qemu', ['c', 'emulator']),
+    'scheming': ('Cache and render public specification sources', []),
     'spamhammer': (
         'Easily trigger multiple responses to unsolicited email',
         ['django', 'email', 'python'],
