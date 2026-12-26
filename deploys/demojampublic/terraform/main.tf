@@ -17,7 +17,7 @@ terraform {
   required_providers {
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "5.25.0"
+      version = "5.30.0"
     }
   }
 }
@@ -40,6 +40,9 @@ data "cloudflare_dns_records" "this" {
 
 resource "cloudflare_workers_script" "this" {
   account_id = "0123456789abcdef0123456789abcdef00"
+  annotations = {
+    workers_tag = sha256(join("", [for name in fileset("../../../site", "**") : "${name}${filesha256("../../../site/${name}")}"]))
+  }
   assets = {
     config = {
       not_found_handling = "single-page-application"
