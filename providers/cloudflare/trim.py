@@ -10,11 +10,10 @@ import sys
 from pathlib import Path
 
 path, *services = sys.argv[1:]
-lines = Path(path).read_text().splitlines(keepends=True)
 Path(path).write_text(
     ''.join(
         line
-        for line in lines
+        for line in Path(path).read_text().splitlines(keepends=True)
         if not (
             match := re.match(
                 r'\t"github.com/cloudflare/terraform-provider-cloudflare/internal/services/(\w+)"$'
