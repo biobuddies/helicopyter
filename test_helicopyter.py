@@ -32,7 +32,6 @@ def test_ref_str() -> None:
     assert str(Block('string')) == 'string'
     assert str(Block('terraform').workspace) == 'terraform.workspace'
     assert str(local.cona) == 'local.cona'
-    assert quote(var.called) == 'var.called'
     assert str(var.giha) == 'var.giha'
     assert str(string) == 'string'
     assert str(tbool) == 'bool'

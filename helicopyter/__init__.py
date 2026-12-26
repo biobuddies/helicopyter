@@ -31,7 +31,7 @@ top_level_kinds = {
 
 def defines_block(value: Any) -> bool:
     """Distinguish a called (possibly empty) block from a reference like var.name."""
-    return isinstance(value, Block) and (value._called or bool(value.attributes))
+    return isinstance(value, Block) and (value.called or bool(value.attributes))
 
 
 def quote(value: Any, depth: int = 1) -> str:
@@ -56,7 +56,7 @@ class Block:
         self.kind = kind
         self.labels = args
         self.attributes = {}
-        self._called = False
+        self.called = False
 
     def __call__(self, *args: str, **kwargs: Any) -> 'Block':  # noqa: D102
         if args and not kwargs:
@@ -71,7 +71,7 @@ class Block:
             self.attributes = {key.removesuffix('_'): value for key, value in kwargs.items()}
         if args:
             self.labels = (*self.labels, *args)
-        self._called = True
+        self.called = True
         if self.kind in top_level_kinds and self not in registry:
             registry.append(self)
         try:
@@ -217,7 +217,7 @@ def multisynth(  # noqa: C901, PLR0912
             registry.clear()
             for singleton in (terraform, terraform.required_providers, terraform.backend, tlocals):
                 singleton.attributes.clear()
-                singleton._called = False
+                singleton.called = False
         # TODO move to cdktf.py
         if hasattr(main, 'synth'):
             try:
