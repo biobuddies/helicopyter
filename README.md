@@ -57,8 +57,10 @@ jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID re
 ```
 
 `python -m helicopyter fqdn URL ENVI` prints where `jam()` serves a workspace, such as
-`rivertide-branch.biobuddi.es/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
-Subcommands are reserved: codenames must never be `fqdn`.
+`speedrun-some-fix.biobuddi.es/` for `speedrun.biobuddi.es/` and `some-fix`; `main` serves `URL`.
+
+Wildcard certificates keep preview names out of Certificate Transparency logs. DNS queries and
+deployment links can still reveal them.
 
 ## 2. Migrate existing CDKTF to Python Syntax for Terraform
 
