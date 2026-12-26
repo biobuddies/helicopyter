@@ -13,7 +13,7 @@ from typing import Any
 from tap import Tap
 
 registry: list['Block'] = []
-top_level_kinds = {
+kinds = {
     'check',
     'data',
     'import',
@@ -72,7 +72,7 @@ class Block:
         if args:
             self.labels = (*self.labels, *args)
         self.called = True
-        if self.kind in top_level_kinds and self not in registry:
+        if self.kind in kinds and self not in registry:
             registry.append(self)
         try:
             parent = object.__getattribute__(self, 'parent')
