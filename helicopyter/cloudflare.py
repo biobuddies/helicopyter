@@ -2,10 +2,13 @@
 
 from os import environ
 from pathlib import Path
+from re import fullmatch
 from urllib.parse import urlsplit
 
 import helicopyter
 from helicopyter import Block, data, resource, terraform
+
+DNS_LABEL = r'[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
 
 
 def fqdn(url: str, envi: str) -> str:
@@ -16,14 +19,14 @@ def fqdn(url: str, envi: str) -> str:
     """
     parts = urlsplit(url if '//' in url else f'//{url}')
     hostname = parts.hostname or ''
-    first, _, parent = hostname.partition('.')
     if envi == 'main':
         return f'{hostname}{parts.path}'
-    return (
-        f'{first}-{envi}.{parent}{parts.path}'
-        if '.' in parent
-        else f'{envi}.{hostname}{parts.path}'
-    )
+    first, _, parent = hostname.partition('.')
+    # dup jam()
+    label, apex = (f'{first}-{envi}', parent) if '.' in parent else (envi, hostname)
+    if not fullmatch(DNS_LABEL, label):
+        raise ValueError(f'Expected one DNS label for Universal SSL, got {label!r}')
+    return f'{label}.{apex}{parts.path}'
 
 
 def jam(
@@ -44,24 +47,28 @@ def jam(
     """
     parts = urlsplit(url if '//' in url else f'//{url}')
     hostname = parts.hostname or ''
-    parent = hostname.partition('.')[2]
+    first, _, parent = hostname.partition('.')
     # Wildcards cover subdomains but not apexes
     subdomain = '.' in parent
+    # dup fqdn()
+    label, apex = (
+        ('%s-${terraform.workspace}' % first, parent)
+        if subdomain
+        else ('${terraform.workspace}', hostname)
+    )
     if parts.username not in {None, 'staff'} or (parts.username and not subdomain):
         raise ValueError(f'Expected no user, or staff@ on a subdomain, not {url}')
     account_id = account_id or environ['CLOUDFLARE_ACCOUNT_ID']
     zone_id = zone_id or environ['CLOUDFLARE_ZONE_ID']
-    apex = parent if subdomain else hostname
 
     # Routes only see proxied traffic
-    wildcard = f'"*.{apex}"'
-    names = f'["{hostname}", {wildcard}]' if subdomain else f'["{hostname}"]'
     data.cloudflare_dns_records.this(
         lifecycle=Block('lifecycle')(
             postcondition=Block('postcondition')(
                 condition=Block(
                     f'anytrue([for record in self.result : contains({terraform.workspace} == "main"'
-                    f' ? {names} : [{wildcard}], record.name)])'
+                    f' ? {f'["{hostname}", {f'"*.{apex}"'}]' if subdomain else f'["{hostname}"]'}'
+                    f' : [{f'"*.{apex}"'}], record.name)])'
                 ),
                 error_message=f'Proxied DNS record for {hostname} or its previews not found',
             )
@@ -105,6 +112,14 @@ def jam(
         }
     script = resource.cloudflare_workers_script.this(
         account_id=account_id,
+        # Hash assets so the provider replans etag, which it otherwise wrongly expects to stay:
+        # https://github.com/cloudflare/terraform-provider-cloudflare/issues/7532
+        annotations={
+            'workers_tag': Block(
+                'sha256(join("", [for name in fileset("../../../site", "**") :'
+                ' "${name}${filesha256("../../../site/${name}")}"]))'
+            )
+        },
         assets={
             'config': {
                 # Misses load index.html, as client-side routers need; static sites don't care
@@ -127,7 +142,15 @@ def jam(
     resource.cloudflare_workers_route.this(
         pattern=Block(
             f'{terraform.workspace} == "main" ? "{fqdn(url, "main")}*"'
-            f' : "{fqdn(url, "${%s}" % terraform.workspace)}*"'
+            f' : "{label}.{apex}{parts.path}*"'
+        ),
+        lifecycle=Block('lifecycle')(
+            precondition=Block('precondition')(
+                condition=Block(
+                    f'terraform.workspace == "main" || can(regex("^{DNS_LABEL}$", "{label}"))'
+                ),
+                error_message='Preview hostname must fit one DNS label under the zone apex',
+            )
         ),
         script=script.script_name,
         zone_id=zone_id,

@@ -57,8 +57,13 @@ jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID re
 ```
 
 `python -m helicopyter fqdn URL ENVI` prints where `jam()` serves a workspace, such as
-`rivertide-branch.biobuddi.es/` for `rivertide.biobuddi.es/` and `branch`; `main` serves `URL`.
-Subcommands are reserved: codenames must never be `fqdn`.
+`speedrun-some-fix.biobuddi.es/` for `speedrun.biobuddi.es/` and `some-fix`; `main` serves `URL`.
+
+`jam()` needs Cloudflare provider 5.29.0 or newer; older ones fail redeploys that change only
+assets.
+
+Wildcard certificates keep preview names out of Certificate Transparency logs. DNS queries and
+deployment links can still reveal them.
 
 ## 2. Migrate existing CDKTF to Python Syntax for Terraform
 
@@ -121,9 +126,8 @@ configuration imports directly in your project's dependencies. The legacy exampl
 Change `from helicopyter import HeliStack` to `from helicopyter.cdktf import HeliStack`.
 `synth(stack: HeliStack)`, `stack.provide`, and `stack.push` continue to work. `HeliStack` removes
 CDKTF's `App` boilerplate and allocates logical IDs in Terraform's resource-prefix style instead
-of CDK's hash-suffix style. Custom `HeliStack` subclasses remain supported; the example R2 subclass
-now lives at `stacks.cdktf.BaseStack`. The CDKTF CLI and an npm installation of CDKTF are not required
-by Helicopyter; Node.js itself must be available to JSII.
+of CDK's hash-suffix style. Custom `HeliStack` subclasses remain supported. The CDKTF CLI and an npm
+installation of CDKTF are not required by Helicopyter; Node.js itself must be available to JSII.
 
 Legacy deployments can keep CDKTF's `import_from` and `move_from_id` methods. The `demos` extra
 installs the Python provider packages used by this repository's legacy examples. Repository
@@ -206,7 +210,8 @@ in Python while leaving planning, state management, and application to OpenTofu 
 
 ## What Helicopyter might do in the future
 
-* Update to latest release and drop local fixes for https://github.com/cloudflare/terraform-provider-cloudflare/issues/7446
+* Drop the asset hash once a Cloudflare provider release fixes
+  https://github.com/cloudflare/terraform-provider-cloudflare/issues/7532
 * Provide more advanced usage examples
 * Support multiple backend configurations per codename
 * Iterate on supported directory structures. For hysterical raisins, the currently supported

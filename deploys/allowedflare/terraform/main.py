@@ -2,8 +2,7 @@
 
 from os import environ
 
-from helicopyter import Block, resource
-from stacks.base import provide
+from helicopyter import Block, provide, resource
 
 # If this was a private repository, I'd probably set these variables using string literals
 account_id = environ['CLOUDFLARE_ACCOUNT_ID']

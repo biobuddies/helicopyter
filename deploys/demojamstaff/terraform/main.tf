@@ -17,7 +17,7 @@ terraform {
   required_providers {
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "5.25.0"
+      version = "5.30.0"
     }
   }
 }
@@ -68,6 +68,9 @@ data "cloudflare_zero_trust_tunnel_cloudflared" "this" {
 
 resource "cloudflare_workers_script" "this" {
   account_id = "0123456789abcdef0123456789abcdef00"
+  annotations = {
+    workers_tag = sha256(join("", [for name in fileset("../../../site", "**") : "${name}${filesha256("../../../site/${name}")}"]))
+  }
   assets = {
     config = {
       not_found_handling = "single-page-application"
@@ -95,6 +98,12 @@ resource "cloudflare_workers_script_subdomain" "this" {
 
 resource "cloudflare_workers_route" "this" {
   pattern = terraform.workspace == "main" ? "admin.example.net/*" : "admin-${terraform.workspace}.example.net/*"
+  lifecycle {
+    precondition {
+      condition     = terraform.workspace == "main" || can(regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$", "admin-${terraform.workspace}"))
+      error_message = "Preview hostname must fit one DNS label under the zone apex"
+    }
+  }
   script  = cloudflare_workers_script.this.script_name
   zone_id = "0123456789abcdef0123456789abcdef01"
 }

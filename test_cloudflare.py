@@ -87,8 +87,28 @@ def test_jam_rejects(render: Callable[[str], dict[str, str]], url: str) -> None:
         ('rivertide.biobuddi.es/', 'main', 'rivertide.biobuddi.es/'),
         ('rivertide.biobuddi.es/', 'branch', 'rivertide-branch.biobuddi.es/'),
         ('https://cov.ing/covey/', 'branch', 'branch.cov.ing/covey/'),
+        ('example.com/', 'some-fix', 'some-fix.example.com/'),
+        ('cona.example.com/', 'some-fix', 'cona-some-fix.example.com/'),
+        ('cona.example.com/', 'x' * 58, f'cona-{"x" * 58}.example.com/'),
         ('staff@admin.cov.ing/', 'branch', 'admin-branch.cov.ing/'),
     ),
 )
 def test_fqdn(url: str, envi: str, expected: str) -> None:
     assert fqdn(url, envi) == expected
+
+
+@mark.parametrize('envi', ('nested.branch', 'x' * 59, 'topic/one', 'topic-'))
+def test_preview_label(envi: str) -> None:
+    with raises(ValueError, match='one DNS label'):
+        fqdn('cona.example.com/', envi)
+
+
+def test_wildcard_only(render: Callable[[str], dict[str, str]]) -> None:
+    """Reuse wildcard DNS and TLS without provisioning per-branch hostnames."""
+    blocks = render('example.com/')
+    route = blocks['cloudflare_workers_route.this']
+    assert '"${terraform.workspace}.example.com/*"' in route
+    assert 'precondition' in route
+    assert '["*.example.com"]' in blocks['data.cloudflare_dns_records.this']
+    assert all(name.startswith(('data.', 'cloudflare_workers_')) for name in blocks)
+    assert 'cloudflare_workers_custom_domain.this' not in blocks

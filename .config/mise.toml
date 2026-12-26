@@ -91,7 +91,8 @@ if [[ ${GIHA:-} ]]; then
     fi
     # shellcheck disable=SC2086 # Characters checked above.
     echo $GIHA
-else git describe --abbrev=40 --always --dirty --match=-
+else
+    git describe --abbrev=40 --always --dirty --match=-
 fi
 '''
 
@@ -135,11 +136,14 @@ if [[ $override ]]; then
 fi
 tag=$(git tag --points-at HEAD --sort=-refname 2>/dev/null | sed -n 1p) || {
     status=$?
-    [[ $status == 128 || $status == 129 ]]  # no commits yet or unsupported tag options
+    [[ $status == 128 || $status == 129 ]] # no commits yet or unsupported tag options
 }
-if [[ $tag ]]; then tag_or_branch=$tag
-elif [[ ${GITHUB_HEAD_REF-} ]]; then tag_or_branch=$GITHUB_HEAD_REF
-elif [[ ${GITHUB_REF_NAME-} ]]; then tag_or_branch=$GITHUB_REF_NAME
+if [[ $tag ]]; then
+    tag_or_branch=$tag
+elif [[ ${GITHUB_HEAD_REF-} ]]; then
+    tag_or_branch=$GITHUB_HEAD_REF
+elif [[ ${GITHUB_REF_NAME-} ]]; then
+    tag_or_branch=$GITHUB_REF_NAME
 else
     tag_or_branch=$(git describe --all --dirty --exact-match 2>/dev/null \
         | sed -En '/-dirty$/ q; s,(remotes/[^/]+|heads|tags)/,,p') || [[ $? -eq 128 ]]
@@ -228,8 +232,7 @@ set -o errexit -o nounset -o pipefail
 # dup .config/setup.bash proxy_ca
 proxy_ca=/root/.ccr/agent-proxy-ca.crt
 if [[ -f $proxy_ca ]] \
-    && ! openssl x509 -in $proxy_ca -noout -ext keyUsage 2>/dev/null | grep -q "Key Usage"
-then
+    && ! openssl x509 -in $proxy_ca -noout -ext keyUsage 2>/dev/null | grep -q "Key Usage"; then
     echo 'Skipping actionlint because broken certificate' >&2
     exit 0
 fi
@@ -280,6 +283,12 @@ run = '''
 mise run-on-sources django-upgrade \*.py "$@" || test $? -eq 1
 mise run-on-sources ruff "*.py{,i}" check --force-exclude --fix "$@"
 mise run-on-sources ruff "*.{md,py,pyi}" format --force-exclude "$@"
+'''
+
+[tasks.autoformat-toml]
+run = '''
+mise run-on-sources python '*/mise.toml */mise.j2.toml' .config/shfmt_mise.py
+mise run-on-sources prettier '*.toml :!*.dj.* :!*.hj.* :!*.j2.*' --write "$@"
 '''
 
 [tasks.bash]
@@ -401,6 +410,62 @@ done
 exit $return_code
 """
 
+[tasks.merge]
+description = 'Cleanly squash and merge GitHub pull request by number or branch'
+quiet = true
+usage = '''
+arg "[target]" help="PR number or head branch (default: current branch); merges its stack up to here"
+flag "-R --repo <repository>" help="OWNER/REPO (default: origin)"
+'''
+run = '''
+#!/usr/bin/env bash
+set -o errexit -o nounset -o pipefail
+repository=${usage_repo:-${GH_REPO:-}}
+if [[ ! $repository ]]; then
+    repository=$(git remote get-url origin | sed -E 's,.*[:/]([^/]+/[^/]+)$,\1,; s,\.git$,,')
+fi
+path=repos/$repository/pulls
+if [[ ${usage_target:-} =~ ^[0-9]+$ ]]; then
+    pull=$(gh api "$path/$usage_target")
+else
+    usage_target=${usage_target:-$(git branch --show-current)}
+    pull=$(gh api "$path" --method GET -f "head=${repository%/*}:${usage_target:?detached HEAD}" \
+        | jq -e 'if length == 1 then .[0] else error("Expected one open PR, found \(length)") end')
+fi
+# Sync with .github/workflows/clean-pr.yaml:23 jobs.clean
+start='(^|[\r\n]+)(---[\r\n]+)?'
+credit='(generated|created|made|powered|written) (by|with|using) '
+link='([\r\n]+https?://\S+)?'
+ad="(🤖 Generated with Claude Code|Claude-Session: \
+https://claude\.ai/code/session_[[:alnum:]_-]+)"
+payload=$(jq -j '.body // ""' <<<"$pull" \
+    | sed -Ez "
+        :again
+        s@$start(🤖 +|[_*]+)${credit}[^\n]+$link\s*\$@@I
+        s@$start$credit(\[|https?://)[^\n]+$link\s*\$@@I
+        s@(^|[\r\n]+)(---[\r\n]+|\r?\n)${credit}[^\n]+$link\s*\$@@I
+        s@$start$ad\s*\$@@I
+        s@^${ad}[[:blank:]]*[\r\n]+@@I
+        s@[\r\n]+${ad}[[:blank:]]*(\r?\n)@\2@I
+        t again
+    " \
+    | jq -Rse --argjson pull "$(jq -c '{number, title, sha: .head.sha}' <<<"$pull")" '
+        select($pull.number and $pull.sha and $pull.title) | {
+            merge_action: "direct_merge",
+            merge_method: "squash",
+            sha: $pull.sha,
+            commit_title: "\($pull.title) (#\($pull.number))",
+            commit_message: .
+        }')
+path+=/$(jq -r .number <<<"$pull")/merge-async
+result=$(gh api "$path" --method PUT --input - <<<"$payload")
+while [[ $(jq -r .status <<<"$result") == pending && $SECONDS -lt 60 ]]; do
+    sleep 1
+    result=$(gh api "$path/$(jq -r .details.uuid <<<"$result")")
+done
+jq -e '., .status == "merged"' <<<"$result"
+'''
+
 [tasks.check-branch]
 run = """
 #!/usr/bin/env bash
@@ -485,7 +550,7 @@ for path in paths if toplevel.parent != code else []:
 # Skip Markdown to conserve vertical space.
 # Prettier mangles Jinja in other templates, such as JSON and TOML.
 run = '''
-mise run-on-sources prettier "*.{css,html,js,json,jsx,toml,ts,tsx,yaml} \
+mise run-on-sources prettier "*.{css,html,js,json,jsx,ts,tsx,yaml} \
     :!*.dj.* :!*.hj.* :!*.j2.*" --write "$@"
 '''
 
@@ -560,8 +625,8 @@ set -o errexit -o nounset -o pipefail
 apply_status=0
 apply_output=$(NO_COLOR=1 TF_CLI_ARGS=-no-color mise tact apply "$@" 2>&1) || apply_status=$?
 printf '%s\n' "$apply_output"
-printf '### OpenTofu apply\n\n```tf\n%s\n```\n' "$(mise tofu-trim <<< "$apply_output")" \
-    >> "$GITHUB_STEP_SUMMARY"
+printf '### OpenTofu apply\n\n```tf\n%s\n```\n' "$(mise tofu-trim <<<"$apply_output")" \
+    >>"$GITHUB_STEP_SUMMARY"
 exit $apply_status
 '''
 
@@ -583,7 +648,7 @@ trimmed=$(awk '
     !on && /^No changes|Error:/ { on = 1 }
     on && !/^(─)+$/ && !/^Note: You didn.t use the -out option/ && !/^guarantee to take exactly/
     !on && /following actions.*:$/ { on = 1 }
-' <<< "$output")
+' <<<"$output")
 printf '%s\n' "${trimmed:-$output}"
 '''
 
@@ -599,16 +664,16 @@ runs="repos/$GITHUB_REPOSITORY/actions/workflows/act.yaml/runs?branch=main&event
 if [[ $(gh api "$runs" --jq '.workflow_runs | any(.status != "completed")') == true ]]; then
     # .github/workflows/replan.yaml reruns this job once main finishes applying
     printf '### OpenTofu plan against %s\n\nDeferred until `main` finishes applying\n' \
-        "${*:-default}" > "$plan_comment"
+        "${*:-default}" >"$plan_comment"
     gh pr comment "$GITHUB_HEAD_REF" --create-if-none --edit-last --body-file "$plan_comment"
     exit
 fi
 plan_status=0
-printf '### OpenTofu plan against %s\n\n```tf\n' "${*:-default}" > "$plan_comment"
+printf '### OpenTofu plan against %s\n\n```tf\n' "${*:-default}" >"$plan_comment"
 plan_output=$(NO_COLOR=1 TF_CLI_ARGS=-no-color mise tact plan "$@" 2>&1) || plan_status=$?
 printf '%s\n' "$plan_output"
-mise tofu-trim <<< "$plan_output" >> "$plan_comment"
-printf '\n```\n' >> "$plan_comment"
+mise tofu-trim <<<"$plan_output" >>"$plan_comment"
+printf '\n```\n' >>"$plan_comment"
 gh pr comment "$GITHUB_HEAD_REF" --create-if-none --edit-last --body-file "$plan_comment"
 exit $plan_status
 '''
@@ -669,6 +734,7 @@ depends = [
     'autoformat-j2-bash',
     'autoformat-j2-html',
     'autoformat-py',
+    'autoformat-toml',
     'prettier-write',
     'shfmt',
 ]
@@ -710,7 +776,10 @@ mise fix-every-extension
 mise change-lines
 mise keep-lines
 # dup :435 tasks.pre-commit-all
-[[ $envi == local ]] || { git diff --color=always --exit-code; exit $?; }
+[[ $envi == local ]] || {
+    git diff --color=always --exit-code
+    exit $?
+}
 # Stage once where the parallel run-on-sources tasks join; concurrent git add raced index.lock
 # dup :71 tasks.run-on-sources
 mapfile -t staged < <(
@@ -728,18 +797,22 @@ run = '''
 #!/usr/bin/env bash
 set -o errexit -o nounset -o pipefail
 envi=$(mise envi)
-mise cookiecutter "$@"  # needs Internet
+mise cookiecutter "$@" # needs Internet
 mise pre-commit "$@"
-mise lychee  # Requires Internet
-mise update-lock-files  # needs Internet
+mise lychee            # Requires Internet
+mise update-lock-files # needs Internet
 # dup :414 tasks.pre-commit
-[[ $envi == local ]] || { git diff --color=always --exit-code; exit $?; }
+[[ $envi == local ]] || {
+    git diff --color=always --exit-code
+    exit $?
+}
 git diff --cached --quiet || echo Auto-staged modifications
 '''
 
 [tools]
 # latest gh from ~/.config/mise/config.toml
 'github:github/gh-stack' = { version = '0.2.0', bin = 'gh-stack' }
+jq = '1'
 lychee = '0.23.0'
 node = '24'
 # python from uv
