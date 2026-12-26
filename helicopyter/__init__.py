@@ -59,18 +59,16 @@ class Block:
         self.called = False
 
     def __call__(self, *args: str, **kwargs: Any) -> 'Block':  # noqa: D102
-        if args and not kwargs:
+        if args:
             child = Block(self.kind, *self.labels, *args)
             try:  # noqa: SIM105 matches the try below
                 object.__setattr__(child, 'parent', object.__getattribute__(self, 'parent'))
             except AttributeError:
                 pass
-            return child
+            return child(**kwargs) if kwargs else child
         if kwargs:
             # PEP 8 trailing underscore avoids keywords, e.g. moved blocks' from_
             self.attributes = {key.removesuffix('_'): value for key, value in kwargs.items()}
-        if args:
-            self.labels = (*self.labels, *args)
         self.called = True
         if self.kind in kinds and self not in registry:
             registry.append(self)
@@ -215,7 +213,7 @@ def multisynth(  # noqa: C901, PLR0912
             hashicorp_configuration_language = True
             unformatted_body = '\n\n'.join(block.to_hcl() for block in registry)
             registry.clear()
-            for singleton in (terraform, terraform.required_providers, terraform.backend, tlocals):
+            for singleton in (terraform, terraform.required_providers, tlocals):
                 singleton.attributes.clear()
                 singleton.called = False
         # TODO move to cdktf.py
