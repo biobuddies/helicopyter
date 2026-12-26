@@ -43,7 +43,8 @@ def test_jam_sibling_preview(render: Callable[[str], dict[str, str]]) -> None:
     assert 'script_name = "site-${terraform.workspace}"' in blocks['cloudflare_workers_script.this']
     assert 'bindings' not in blocks['cloudflare_workers_script.this']
     assert (
-        'not_found_handling = "single-page-application"' in blocks['cloudflare_workers_script.this']
+        'condition = fileexists("${path.module}/../../../site/404.html")'
+        in blocks['cloudflare_workers_script.this']
     )
     assert 'run_worker_first = ["/api/*"]' in blocks['cloudflare_workers_script.this']
 
@@ -52,6 +53,11 @@ def test_jam_apex_preview(render: Callable[[str], dict[str, str]]) -> None:
     """Like covicovey: previews under the apex, with or without a scheme; wildcards skip apexes."""
     blocks = render('https://cov.ing/covey/')
     assert '"${terraform.workspace}.cov.ing/covey/*"' in blocks['cloudflare_workers_route.this']
+    assert 'not_found_handling = "404-page"' in blocks['cloudflare_workers_script.this']
+    assert (
+        'condition = fileexists("${path.module}/../../../site/covey/404.html")'
+        in blocks['cloudflare_workers_script.this']
+    )
     assert '"main" ? ["cov.ing"] : ["*.cov.ing"]' in blocks['data.cloudflare_dns_records.this']
 
 
