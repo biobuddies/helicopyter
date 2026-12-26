@@ -12,7 +12,6 @@ from typing import Any
 
 from tap import Tap
 
-registry: list['Block'] = []
 kinds = {
     'check',
     'data',
@@ -27,6 +26,7 @@ kinds = {
     'terraform',
     'variable',
 }
+registry: list['Block'] = []
 
 
 def defines_block(value: Any) -> bool:
