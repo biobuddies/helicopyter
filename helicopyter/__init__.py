@@ -52,15 +52,15 @@ def quote(value: Any, depth: int = 1) -> str:
 class Block:
     """Build HCL references and register top-level block definitions."""
 
-    def __init__(self, kind: str, *labels: str) -> None:
+    def __init__(self, kind: str, *args: str) -> None:
         self.kind = kind
-        self.labels = labels
+        self.labels = args
         self.attributes = {}
         self._called = False
 
-    def __call__(self, *labels: str, **kwargs: Any) -> 'Block':  # noqa: D102
-        if labels and not kwargs:
-            child = Block(self.kind, *self.labels, *labels)
+    def __call__(self, *args: str, **kwargs: Any) -> 'Block':  # noqa: D102
+        if args and not kwargs:
+            child = Block(self.kind, *self.labels, *args)
             try:  # noqa: SIM105 matches the try below
                 object.__setattr__(child, 'parent', object.__getattribute__(self, 'parent'))
             except AttributeError:
@@ -69,8 +69,8 @@ class Block:
         if kwargs:
             # PEP 8 trailing underscore avoids keywords, e.g. moved blocks' from_
             self.attributes = {key.removesuffix('_'): value for key, value in kwargs.items()}
-        if labels:
-            self.labels = (*self.labels, *labels)
+        if args:
+            self.labels = (*self.labels, *args)
         self._called = True
         if self.kind in top_level_kinds and self not in registry:
             registry.append(self)
