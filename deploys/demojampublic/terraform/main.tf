@@ -46,19 +46,16 @@ resource "cloudflare_workers_script" "this" {
   assets = {
     config = {
       not_found_handling = "404-page"
-      run_worker_first   = ["/api/*"]
     }
     directory = "../../../site"
   }
   compatibility_date = "2026-08-28"
-  content            = "export default {\n    async fetch() {\n        return new Response('API placeholder')\n    },\n}\n"
   lifecycle {
     precondition {
       condition     = fileexists("${path.module}/../../../site/404.html")
       error_message = "site/404.html is required"
     }
   }
-  main_module = "worker.js"
   script_name = "demojampublic-${terraform.workspace}"
 }
 

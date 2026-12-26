@@ -30,12 +30,17 @@ def fqdn(url: str, envi: str) -> str:
 
 
 def jam(
-    url: str, *, account_id: str = '', compatibility_date: str = '2026-08-28', zone_id: str = ''
+    url: str,
+    *,
+    account_id: str = '',
+    api: bool = False,
+    compatibility_date: str = '2026-08-28',
+    zone_id: str = '',
 ) -> Block:
-    """Route `site/` assets to a Worker named after the codename, with an `/api/` placeholder.
+    """Serve `site/` from a Worker named after the codename, scriptless unless `api`.
 
-    Only `/api/` runs the Worker's script. Assets answer all else: misses load `site/404.html`, or
-    below a path like `cov.ing/covey/`, `site/covey/404.html`.
+    With `api`, only `/api/` runs a placeholder script. Assets answer all else: misses load
+    `site/404.html`, or below a path like `cov.ing/covey/`, `site/covey/404.html`.
 
     The main workspace routes `url`, such as `rivertide.biobuddi.es/` or `cov.ing/covey/`; other
     workspaces route siblings, such as `rivertide-branch.biobuddi.es/`, or apex subdomains, such
@@ -81,10 +86,10 @@ def jam(
         zone_id=zone_id,
     )
 
-    staff = {}
+    bindings = {}
     if parts.username:
         # Look up, never manage, Allowedflare-style wildcard Access with an allow policy, plus a
-        # tunnel; bind the audience, so the Worker can validate Access JSON Web Tokens itself
+        # tunnel; bind the audience, so a script can validate Access JSON Web Tokens itself
         domain = f'*.{apex}'
         application = data.cloudflare_zero_trust_access_application.this(
             account_id=account_id,
@@ -108,11 +113,12 @@ def jam(
                 )
             ),
         )
-        staff = {
-            'bindings': [
-                {'name': 'ALLOWEDFLARE_AUDIENCE', 'text': application.aud, 'type': 'plain_text'}
-            ]
-        }
+        if api:
+            bindings = {
+                'bindings': [
+                    {'name': 'ALLOWEDFLARE_AUDIENCE', 'text': application.aud, 'type': 'plain_text'}
+                ]
+            }
     not_found = f'site{parts.path.rstrip("/")}/404.html'
     script = resource.cloudflare_workers_script.this(
         account_id=account_id,
@@ -125,19 +131,22 @@ def jam(
             )
         },
         assets={
-            'config': {'not_found_handling': '404-page', 'run_worker_first': ['/api/*']},
+            'config': {
+                'not_found_handling': '404-page',
+                **({'run_worker_first': ['/api/*']} if api else {}),
+            },
             'directory': '../../../site',
         },
-        **staff,
+        **bindings,
         compatibility_date=compatibility_date,
-        content=(Path(__file__).parent / 'worker.js').read_text(),
+        **({'content': (Path(__file__).parent / 'worker.js').read_text()} if api else {}),
         lifecycle=Block('lifecycle')(
             precondition=Block('precondition')(
                 condition=Block('fileexists("${path.module}/../../../%s")' % not_found),
                 error_message=f'{not_found} is required',
             )
         ),
-        main_module='worker.js',
+        **({'main_module': 'worker.js'} if api else {}),
         script_name='%s-${%s}' % (helicopyter.cona, terraform.workspace),
     )
     # Focus on the custom domain because workers.dev URLs might require additional Access
