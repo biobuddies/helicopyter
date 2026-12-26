@@ -34,6 +34,9 @@ def jam(
 ) -> Block:
     """Route `site/` assets to a Worker named after the codename, with an `/api/` placeholder.
 
+    Only `/api/` runs the Worker's script. Assets answer all else: misses load `site/404.html`, or
+    below a path like `cov.ing/covey/`, `site/covey/404.html`.
+
     The main workspace routes `url`, such as `rivertide.biobuddi.es/` or `cov.ing/covey/`; other
     workspaces route siblings, such as `rivertide-branch.biobuddi.es/`, or apex subdomains, such
     as `branch.cov.ing/covey/`. Foundational networking, which changes less often, owns the
@@ -110,6 +113,7 @@ def jam(
                 {'name': 'ALLOWEDFLARE_AUDIENCE', 'text': application.aud, 'type': 'plain_text'}
             ]
         }
+    not_found = f'site{parts.path.rstrip("/")}/404.html'
     script = resource.cloudflare_workers_script.this(
         account_id=account_id,
         # Hash assets so the provider replans etag, which it otherwise wrongly expects to stay:
@@ -121,16 +125,18 @@ def jam(
             )
         },
         assets={
-            'config': {
-                # Misses load index.html, as client-side routers need; static sites don't care
-                'not_found_handling': 'single-page-application',
-                'run_worker_first': ['/api/*'],
-            },
+            'config': {'not_found_handling': '404-page', 'run_worker_first': ['/api/*']},
             'directory': '../../../site',
         },
         **staff,
         compatibility_date=compatibility_date,
         content=(Path(__file__).parent / 'worker.js').read_text(),
+        lifecycle=Block('lifecycle')(
+            precondition=Block('precondition')(
+                condition=Block('fileexists("${path.module}/../../../%s")' % not_found),
+                error_message=f'{not_found} is required',
+            )
+        ),
         main_module='worker.js',
         script_name='%s-${%s}' % (helicopyter.cona, terraform.workspace),
     )
