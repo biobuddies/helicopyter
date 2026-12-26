@@ -3,7 +3,9 @@
 from os import environ, getenv
 from pathlib import Path
 from re import match
-from subprocess import check_output, run
+from subprocess import CalledProcessError, check_call, check_output
+
+from pytest import CaptureFixture, raises
 
 
 def test_just():
@@ -25,7 +27,7 @@ def test_just():
     assert check_output(['.venv/bin/just', 'orgn']) == b'biobuddies\n'
 
 
-def test_autoformat_j2_html():
+def test_autoformat_j2_html(capfd: CaptureFixture[str]) -> None:
     test_path = Path('tmp-test-djlint.j2.html')
     test_path.write_text(
         '<html><body>\n{% for item in items %}<div>{{item}}</div>{% endfor %}\n</body></html>\n'
@@ -33,7 +35,10 @@ def test_autoformat_j2_html():
     check_output(['git', 'add', str(test_path)])
     try:
         # The final djlint --lint step rejects this fragment for lacking lang, title, etc.
-        run(['mise', 'autoformat-j2-html'], check=False, env={**environ, 'AUTOFORMAT_EXCLUDES': ''})
+        with raises(CalledProcessError) as error:
+            check_call(['mise', 'autoformat-j2-html'], env={**environ, 'AUTOFORMAT_EXCLUDES': ''})
+        assert error.value.returncode == 1
+        assert 'H016' in capfd.readouterr().out
         assert test_path.read_text() == (
             '<html>\n'
             '    <body>\n'

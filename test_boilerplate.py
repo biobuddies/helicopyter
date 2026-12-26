@@ -22,5 +22,6 @@ def test_arrangement_imports_installed_package() -> None:
     ]
     if not installed:
         skip('helicopyter is not installed')
-    location = str(installed[0].locate_file('helicopyter/__init__.py'))
-    assert import_module('helicopyter').__file__ == location
+    assert import_module('helicopyter').__file__ == str(
+        installed[0].locate_file('helicopyter/__init__.py')
+    )
