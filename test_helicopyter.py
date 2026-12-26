@@ -31,6 +31,7 @@ def test_ref_str() -> None:
     assert str(Block('string')) == 'string'
     assert str(Block('terraform').workspace) == 'terraform.workspace'
     assert str(local.cona) == 'local.cona'
+    assert quote(var.called) == 'var.called'
     assert str(var.giha) == 'var.giha'
     assert str(string) == 'string'
     assert str(tbool) == 'bool'
@@ -172,18 +173,12 @@ def test_only_main() -> None:
     assert guard not in rendered['github_membership.always']
 
 
-def test_multisynth_filters_children() -> None:
+def test_terraform_children_stay_out_of_registry() -> None:
     """Blocks that are attr values in other blocks only render nested."""
     terraform.backend('s3')(bucket='tf', key='cona.tfstate', region='auto')
     terraform.required_providers(github={'source': 'integrations/github', 'version': '~> 6.0'})
-    children = {
-        id(value)
-        for block in registry
-        for value in block.attributes.values()
-        if isinstance(value, Block) and value.attributes
-    }
-    top_level = [b for b in registry if id(b) not in children]
-    hcl = '\n\n'.join(b.to_hcl() for b in top_level)
+    assert registry == [terraform]
+    hcl = terraform.to_hcl()
     registry.clear()
     assert hcl.startswith('terraform {')
     assert hcl.count('backend "s3" {') == 1

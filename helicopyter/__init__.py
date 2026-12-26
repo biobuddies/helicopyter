@@ -31,7 +31,7 @@ top_level_kinds = {
 
 def defines_block(value: Any) -> bool:
     """Distinguish a called (possibly empty) block from a reference like var.name."""
-    return isinstance(value, Block) and (value.called or bool(value.attributes))
+    return isinstance(value, Block) and (value._called or bool(value.attributes))
 
 
 def quote(value: Any, depth: int = 1) -> str:
@@ -50,13 +50,13 @@ def quote(value: Any, depth: int = 1) -> str:
 
 
 class Block:
-    """HCL block prototype; each __call__ creates a new registered Block instance."""
+    """Build HCL references and register top-level block definitions."""
 
     def __init__(self, kind: str, *labels: str) -> None:
         self.kind = kind
         self.labels = labels
         self.attributes = {}
-        self.called = False
+        self._called = False
 
     def __call__(self, *labels: str, **kwargs: Any) -> 'Block':  # noqa: D102
         if labels and not kwargs:
@@ -71,7 +71,7 @@ class Block:
             self.attributes = {key.removesuffix('_'): value for key, value in kwargs.items()}
         if labels:
             self.labels = (*self.labels, *labels)
-        self.called = True
+        self._called = True
         if self.kind in top_level_kinds and self not in registry:
             registry.append(self)
         try:
@@ -190,6 +190,7 @@ def multisynth(  # noqa: C901, PLR0912
             registry.clear()
             for singleton in (terraform, terraform.required_providers, terraform.backend, tlocals):
                 singleton.attributes.clear()
+                singleton._called = False
         # TODO move to cdktf.py
         if hasattr(main, 'synth'):
             try:
