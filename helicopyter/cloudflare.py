@@ -112,6 +112,14 @@ def jam(
         }
     script = resource.cloudflare_workers_script.this(
         account_id=account_id,
+        # Hash assets so the provider replans etag, which it otherwise wrongly expects to stay:
+        # https://github.com/cloudflare/terraform-provider-cloudflare/issues/7532
+        annotations={
+            'workers_tag': Block(
+                'sha256(join("", [for name in fileset("../../../site", "**") :'
+                ' "${name}${filesha256("../../../site/${name}")}"]))'
+            )
+        },
         assets={
             'config': {
                 # Misses load index.html, as client-side routers need; static sites don't care

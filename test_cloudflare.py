@@ -52,6 +52,10 @@ def test_jam_sibling_preview(render: Callable[[str], dict[str, str]]) -> None:
         'not_found_handling = "single-page-application"' in blocks['cloudflare_workers_script.this']
     )
     assert 'run_worker_first = ["/api/*"]' in blocks['cloudflare_workers_script.this']
+    assert (
+        'workers_tag = sha256(join("", [for name in fileset("../../../site", "**")'
+        in blocks['cloudflare_workers_script.this']
+    )
 
 
 def test_jam_apex_preview(render: Callable[[str], dict[str, str]]) -> None:
