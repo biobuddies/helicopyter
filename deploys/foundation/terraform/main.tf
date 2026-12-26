@@ -132,17 +132,21 @@ removed {
 
 resource "github_repository_ruleset" "main" {
   for_each = {
-    airdjang                = ["build-deploy", "check", "tabularize", "test"]
-    allowedflare            = ["build-deploy", "check", "tabularize", "test"]
-    django-plugin-field-day = ["build-deploy", "check", "tabularize", "test"]
-    helicopyter             = ["build-deploy", "check", "tabularize", "test"]
-    mapmymates              = ["build-deploy", "check", "tabularize", "test"]
-    mapmymerchants          = ["build-deploy", "check", "tabularize", "test"]
-    mapmymoney              = ["build-deploy", "check", "tabularize", "test"]
-    measles                 = ["build-deploy", "check", "tabularize", "test"]
-    spamhammer              = ["build-deploy", "check", "tabularize", "test"]
-    styleforce              = ["check", "tabularize", "test-release"]
-    wellplated              = ["build-deploy", "check", "tabularize", "test"]
+    airdjang                  = ["build-deploy", "check", "tabularize", "test"]
+    allowedflare              = ["build-deploy", "check", "tabularize", "test"]
+    android-translation-layer = ["build-deploy", "check", "tabularize", "test"]
+    art-standalone            = ["build-deploy", "check", "tabularize", "test"]
+    cxml                      = ["build-deploy", "check", "tabularize", "test"]
+    django-plugin-field-day   = ["build-deploy", "check", "tabularize", "test"]
+    helicopyter               = ["build-deploy", "check", "tabularize", "test"]
+    mapmymates                = ["build-deploy", "check", "tabularize", "test"]
+    mapmymoney                = ["build-deploy", "check", "tabularize", "test"]
+    meek                      = ["build-deploy", "check", "tabularize", "test"]
+    qemu                      = ["build-deploy", "check", "tabularize", "test"]
+    scheming                  = ["build-deploy", "check", "tabularize", "test"]
+    spamhammer                = ["build-deploy", "check", "tabularize", "test"]
+    styleforce                = ["check", "tabularize", "test-release"]
+    wellplated                = ["build-deploy", "check", "tabularize", "test"]
   }
   bypass_actors {
     actor_id    = 1
