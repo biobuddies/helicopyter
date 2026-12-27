@@ -56,6 +56,8 @@ jam(
 jam('staff@admin.cov.ing/')  # $CLOUDFLARE_ACCOUNT_ID and $CLOUDFLARE_ZONE_ID read from environment
 ```
 
+`api=True` adds a Worker script at `/api/`.
+
 `python -m helicopyter fqdn URL ENVI` prints where `jam()` serves a workspace, such as
 `speedrun-some-fix.biobuddi.es/` for `speedrun.biobuddi.es/` and `some-fix`; `main` serves `URL`.
 

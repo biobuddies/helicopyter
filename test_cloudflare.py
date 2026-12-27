@@ -10,12 +10,12 @@ from helicopyter.cloudflare import fqdn, jam
 
 
 @fixture
-def render(monkeypatch: MonkeyPatch) -> Callable[[str], dict[str, str]]:
+def render(monkeypatch: MonkeyPatch) -> Callable[..., dict[str, str]]:
     """Call jam for codename `site`; return top-level blocks keyed by address."""
     monkeypatch.setattr(helicopyter, 'cona', 'site')
 
-    def inner(url: str) -> dict[str, str]:
-        jam(url, account_id='account', zone_id='zone')
+    def inner(url: str, *, api: bool = False) -> dict[str, str]:
+        jam(url, account_id='account', api=api, zone_id='zone')
         blocks = {str(block): block.to_hcl() for block in registry}
         registry.clear()
         return blocks
@@ -23,7 +23,7 @@ def render(monkeypatch: MonkeyPatch) -> Callable[[str], dict[str, str]]:
     return inner
 
 
-def test_jam_sibling_preview(render: Callable[[str], dict[str, str]]) -> None:
+def test_jam_sibling_preview(render: Callable[..., dict[str, str]]) -> None:
     """Like rivertide: previews as siblings; DNS belongs to foundational networking."""
     blocks = render('rivertide.biobuddi.es/')
     assert sorted(blocks) == [
@@ -41,15 +41,17 @@ def test_jam_sibling_preview(render: Callable[[str], dict[str, str]]) -> None:
         ' : "rivertide-${terraform.workspace}.biobuddi.es/*"'
     ) in blocks['cloudflare_workers_route.this']
     assert 'script_name = "site-${terraform.workspace}"' in blocks['cloudflare_workers_script.this']
-    assert 'bindings' not in blocks['cloudflare_workers_script.this']
     assert (
         'condition = fileexists("${path.module}/../../../site/404.html")'
         in blocks['cloudflare_workers_script.this']
     )
-    assert 'run_worker_first = ["/api/*"]' in blocks['cloudflare_workers_script.this']
+    assert not any(
+        name in blocks['cloudflare_workers_script.this']
+        for name in ('bindings', 'content', 'main_module', 'run_worker_first')
+    )
 
 
-def test_jam_apex_preview(render: Callable[[str], dict[str, str]]) -> None:
+def test_jam_apex_preview(render: Callable[..., dict[str, str]]) -> None:
     """Like covicovey: previews under the apex, with or without a scheme; wildcards skip apexes."""
     blocks = render('https://cov.ing/covey/')
     assert '"${terraform.workspace}.cov.ing/covey/*"' in blocks['cloudflare_workers_route.this']
@@ -61,9 +63,10 @@ def test_jam_apex_preview(render: Callable[[str], dict[str, str]]) -> None:
     assert '"main" ? ["cov.ing"] : ["*.cov.ing"]' in blocks['data.cloudflare_dns_records.this']
 
 
-def test_jam_staff(render: Callable[[str], dict[str, str]]) -> None:
+def test_jam_staff(render: Callable[..., dict[str, str]]) -> None:
     """Look up, never manage, wildcard Access to previews and production, plus a tunnel."""
-    blocks = render('staff@admin.cov.ing/')
+    blocks = render('staff@admin.cov.ing/', api=True)
+    assert 'run_worker_first = ["/api/*"]' in blocks['cloudflare_workers_script.this']
     assert 'domain = "*.cov.ing"' in blocks['data.cloudflare_zero_trust_access_application.this']
     assert 'name = "cov.ing"' in blocks['data.cloudflare_zero_trust_tunnel_cloudflared.this']
     assert not any('zero_trust' in address for address in blocks if not address.startswith('data'))
@@ -75,7 +78,7 @@ def test_jam_staff(render: Callable[[str], dict[str, str]]) -> None:
 
 
 @mark.parametrize('url', ('admin@rivertide.biobuddi.es/', 'staff@cov.ing/admin/'))
-def test_jam_rejects(render: Callable[[str], dict[str, str]], url: str) -> None:
+def test_jam_rejects(render: Callable[..., dict[str, str]], url: str) -> None:
     """Other users raise, as does staff@ on an apex, which wildcard Access skips."""
     with raises(ValueError, match=url):
         render(url)
@@ -103,7 +106,7 @@ def test_preview_label(envi: str) -> None:
         fqdn('cona.example.com/', envi)
 
 
-def test_wildcard_only(render: Callable[[str], dict[str, str]]) -> None:
+def test_wildcard_only(render: Callable[..., dict[str, str]]) -> None:
     """Reuse wildcard DNS and TLS without provisioning per-branch hostnames."""
     blocks = render('example.com/')
     route = blocks['cloudflare_workers_route.this']

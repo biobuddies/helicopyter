@@ -197,6 +197,8 @@ def test_provide(monkeypatch: MonkeyPatch) -> None:
     terraform.attributes.clear()
     assert provider_hcl == 'provider "github" {\n  owner = "biobuddies"\n}'
     assert 'key = "demo.tfstate"' in terraform_hcl
+    assert 'use_lockfile = "true"' in terraform_hcl
+    assert 'workspace_key_prefix = "demo"' in terraform_hcl
     assert 'source = "integrations/github"' in terraform_hcl
 
 
