@@ -123,7 +123,8 @@ jobs:
                   # shellcheck disable=SC2086 # Characters checked by mise tabr.
                   echo TABR=$tabr >> "$GITHUB_ENV"
             - run: mise build
-            - env:
+            - name: mise deploy $ENVI
+              env:
                   ENVI: ${{ github.head_ref || github.ref_name }}
               run: |
                   ENVI=$(mise envi)
