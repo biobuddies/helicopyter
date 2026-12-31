@@ -24,10 +24,13 @@ jobs:
                   same_repository=".head.repo.full_name == \"$GITHUB_REPOSITORY\""
                   rerunnable='.name == "build-deploy" and .status == "completed"
                       and .conclusion != "skipped"'
+                  # GitHub refuses to rerun jobs from runs over a month old
+                  recent_run='.workflow_runs[0] // empty
+                      | select((.created_at | fromdate) > now - 30 * 24 * 60 * 60) | .id'
                   for sha in $(gh api "$api/pulls?per_page=100" \
                       --jq ".[] | select($same_repository) | .head.sha"); do
                       run=$(gh api "$api/actions/workflows/act.yaml/runs?head_sha=$sha" \
-                          --jq '.workflow_runs[0].id // empty')
+                          --jq "$recent_run")
                       for job in $([[ ! $run ]] || gh api "$api/actions/runs/$run/jobs" \
                           --jq ".jobs[] | select($rerunnable) | .id"); do
                           gh api --method POST "$api/actions/jobs/$job/rerun"
