@@ -568,10 +568,22 @@ git fetch --tags
 run = '''
 #!/usr/bin/env bash
 set -o errexit -o nounset -o pipefail
-for flan in cona envi fqdn giha orgn role tabr; do
-    value=$(mise $flan)
-    echo ${flan^^}=$value | tee -a "${GITHUB_ENV:-/tmp/flan.ini}"
-done
+cona=$(mise cona)
+envi=$(mise envi)
+fqdn=$(mise fqdn)
+giha=$(mise giha)
+orgn=$(mise orgn)
+role=$(mise role)
+tabr=$(mise tabr)
+cat <<EOD | tee -a "${GITHUB_ENV:-/tmp/flan.ini}"
+CONA=$cona
+ENVI=$envi
+FQDN=$fqdn
+GIHA=$giha
+ORGN=$orgn
+ROLE=$role
+TABR=$tabr
+EOD
 '''
 
 [tasks.shellcheck]
