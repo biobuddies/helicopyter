@@ -66,6 +66,9 @@ simplest:
     - GitHub Actions will bubble up failures and differences
     - Fold reasonable updates into current work; adding more than 99 lines may warrant a
       separate preparatory commit and Pull Request
+    - The first feature after a template update is strongly related to the template changes by
+      time; do not insist on the overhead of separate pull requests unless hundreds of lines
+      added
     - Respond proportionally to any nonsense from autoformatters, autogenerators, linters, and
       type checkers such as by adding `default.extend-identifiers` entry for typos,
       `directory/.gitignore`, or `# noqa: N123 terse reason`
@@ -129,6 +132,8 @@ simplest:
           there. Omit renames, reverts, fixups, and reviewer back-and-forth that would not help
           a busy person reviewing history six months from now. When they help explain why the
           implemented approach was chosen, do document approaches that were tried and failed.
+        * Always link to GitHub and other sources. Following links is faster for people than
+          typing into search boxes or typing full URLs.
         * Standard section headers are `### Background and links`, `### Changes and testing`, and
           `### Followup and questions`. Use a header only when its section has at least three
           bullets. `###` H3 headers avoid the horizontal rule GitHub draws under H1 and H2.
